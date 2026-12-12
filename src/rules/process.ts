@@ -363,3 +363,41 @@ function approvalStatus(ticket: Ticket, kind: ApprovalKind) {
   const items = ticket.approvals.filter((a) => a.kind === kind);
   return items[items.length - 1]?.status;
 }
+
+// ---------- Stage status for the stepper ----------
+
+export type StageStatus = 'not_started' | 'passed' | 'needs_action' | 'blocked' | 'skipped';
+
+export const STAGE_STATUS_TEXT: Record<StageStatus, string> = {
+  not_started: 'Not started',
+  passed: 'Passed',
+  needs_action: 'Needs action',
+  blocked: 'Blocked',
+  skipped: 'Skipped',
+};
+
+export function stageStatuses(ticket: Ticket, hr: HrRecord | undefined, dir: ProcurementDirectory): Record<StageId, StageStatus> {
+  const stages = visibleStages(ticket).map((s) => s.id);
+  const cur = currentStage(ticket);
+  const curIdx = stages.indexOf(cur);
+  const out = {} as Record<StageId, StageStatus>;
+  for (const id of STAGES.map((s) => s.id)) {
+    const idx = stages.indexOf(id);
+    if (idx === -1) out[id] = 'skipped';
+    else if (idx < curIdx) out[id] = 'passed';
+    else if (id === 'approvals' && id !== cur) {
+      // Approvals sits between setup and finish but is entered from setup and returns to it.
+      const rejected = ticket.approvals.some((a) => a.status === 'rejected');
+      out[id] = rejected ? 'blocked' : 'passed';
+    }
+    else if (idx > curIdx) out[id] = isClosed(ticket) ? 'skipped' : 'not_started';
+    else if (ticket.state === 'closed_complete') out[id] = 'passed';
+    else if (ticket.state === 'closed_incomplete') out[id] = 'blocked';
+    else {
+      const ev = evaluateStage(id, ticket, hr, dir);
+      const hardFail = ev.rows.some((r) => r.result.result === 'fail' || r.result.result === 'blocked');
+      out[id] = hardFail ? 'blocked' : 'needs_action';
+    }
+  }
+  return out;
+}

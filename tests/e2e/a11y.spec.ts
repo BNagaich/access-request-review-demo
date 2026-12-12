@@ -1,0 +1,90 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { next, startScenario } from './helpers';
+
+async function axe(page: Page, label: string) {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  const bad = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  const summary = bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  expect(summary, `${label}: serious/critical axe violations`).toEqual([]);
+}
+
+function watchConsole(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+const ROUTES = ['/#/queue', '/#/approvals', '/#/log', '/#/rules', '/#/rules?rule=R10', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
+
+test.describe('Accessibility (axe) and console', () => {
+  for (const route of ROUTES) {
+    test(`route ${route}`, async ({ page }) => {
+      const errors = watchConsole(page);
+      await page.goto(route);
+      await expect(page.locator('main h1')).toBeVisible();
+      await axe(page, route);
+      await expect(page).toHaveTitle(/Access Request Review \(demo\)/);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('narrow viewport (320px) has no horizontal page scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    for (const route of ['/#/queue', '/#/ticket/REQ-1048', '/#/rules', '/#/log', '/#/approvals']) {
+      await page.goto(route);
+      await expect(page.locator('main h1')).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, route).toBeLessThanOrEqual(0);
+    }
+    await axe(page, 'approvals at 320px');
+  });
+
+  test('ticket workspace at every stage type, plus dialogs', async ({ page }) => {
+    const errors = watchConsole(page);
+    await startScenario(page, 'wrong-type');
+    await axe(page, 'intake with correction');
+    await page.getByTestId('start-guided-demo').click();
+    await expect(page.getByTestId('scenario-picker')).toBeVisible();
+    await axe(page, 'scenario picker dialog');
+    await page.keyboard.press('Escape');
+
+    await startScenario(page, 'manager-mismatch');
+    await next(page, 'Identity checks');
+    await page.getByTestId('why-R3').locator('summary').click();
+    await axe(page, 'identity failure with Why? open');
+    await page.getByTestId('close-incomplete').click();
+    await axe(page, 'close-incomplete confirm dialog');
+    await page.getByTestId('confirm-close-incomplete-btn').click();
+    await axe(page, 'closed ticket summary');
+
+    await startScenario(page, 'billing-group');
+    await next(page, 'Identity checks');
+    await next(page, 'Account setup');
+    await page.getByTestId('necessity-project').fill('');
+    await page.getByTestId('record-necessity').click();
+    await expect(page.locator('.field-error')).toBeVisible();
+    await axe(page, 'setup with form error');
+    await page.getByTestId('necessity-project').fill('Project X');
+    await page.getByTestId('record-necessity').click();
+    await page.getByTestId('request-approval').click();
+    await axe(page, 'approvals stage');
+    await page.getByTestId('open-approval').click();
+    await axe(page, 'approval detail');
+    await page.getByTestId('reject').click();
+    await axe(page, 'reject dialog');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/approvals');
+    await axe(page, 'approvals list with item');
+
+    await page.getByTestId('reset-demo').click();
+    await axe(page, 'reset dialog');
+    await page.keyboard.press('Escape');
+    await page.getByTestId('pause-toggle').click();
+    await axe(page, 'paused');
+    expect(errors).toEqual([]);
+  });
+});

@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ActionButton } from '../components/ActionButton';
+import { Icon } from '../components/Icon';
+import { StatusPill } from '../components/Status';
+import { DecisionList } from '../components/ticket/DecisionList';
+import { GuidePanel } from '../components/ticket/GuidePanel';
+import { HumanActions } from '../components/ticket/HumanActions';
+import { ScenarioSummary } from '../components/ticket/ScenarioSummary';
+import { AccountPreviewPanel, Comments, HrComparison, TicketFields } from '../components/ticket/SidePanels';
+import { Stepper } from '../components/ticket/Stepper';
+import { formatAge } from '../components/format';
+import { usePageTitle } from '../components/usePageTitle';
+import { getScenario } from '../fixtures/scenarios';
+import { currentStage, evaluateStage, isClosed, stageStatuses, visibleStages } from '../rules/process';
+import { effectiveType } from '../rules/rules';
+import { REQUEST_LABELS, type StageId } from '../rules/types';
+import { ruleContext, previewFor } from '../state/context';
+import { guideFor } from '../state/guide';
+import { queueStatus } from '../state/machine';
+import { useAnnounce, useStore } from '../state/store';
+import { NotFoundScreen } from './NotFoundScreen';
+
+const NEXT_TITLE: Partial<Record<StageId, string>> = { intake: 'Identity checks', identity: 'Account setup', setup: 'Finish', approvals: 'Account setup' };
+
+export function TicketScreen() {
+  const { id = '' } = useParams();
+  const { state, dispatch } = useStore();
+  const ticket = state.tickets[id];
+  usePageTitle(ticket ? `${ticket.id} · ${REQUEST_LABELS[effectiveType(ticket)]}` : 'Ticket not found');
+  if (!ticket) return <NotFoundScreen what="ticket" />;
+  return <Workspace key={ticket.id} ticketId={ticket.id} dispatchAdvance={() => dispatch({ type: 'ADVANCE', ticketId: ticket.id })} />;
+}
+
+function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAdvance: () => void }) {
+  const { state } = useStore();
+  const announce = useAnnounce();
+  const ticket = state.tickets[ticketId];
+  const { hr, dir } = ruleContext(ticket);
+  const scenario = getScenario(ticket.scenarioId);
+  const stages = visibleStages(ticket);
+  const cur = currentStage(ticket);
+  const curIdx = stages.findIndex((s) => s.id === cur);
+  const [viewing, setViewing] = useState<StageId>(cur);
+  const shown = stages.some((s) => s.id === viewing) ? viewing : cur;
+  const shownIdx = stages.findIndex((s) => s.id === shown);
+  const closed = isClosed(ticket);
+  const readOnly = closed || shown !== cur;
+  const ev = useMemo(() => evaluateStage(shown, ticket, hr, dir), [shown, ticket, hr, dir]);
+  const curEv = useMemo(() => evaluateStage(cur, ticket, hr, dir), [cur, ticket, hr, dir]);
+  const statuses = useMemo(() => stageStatuses(ticket, hr, dir), [ticket, hr, dir]);
+  const preview = useMemo(() => previewFor(ticket), [ticket]);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const prevCur = useRef(cur);
+  const prevShown = useRef(shown);
+
+  // When the ticket moves to a new stage: show it, focus its heading and announce it.
+  useEffect(() => {
+    if (prevCur.current !== cur) {
+      prevCur.current = cur;
+      setViewing(cur);
+      const idx = stages.findIndex((s) => s.id === cur);
+      announce(`Stage ${idx + 1} of ${stages.length}: ${stages[idx].title}${closed ? ` — ticket ${queueStatus(ticket.state).toLowerCase()}` : ''}`);
+      window.setTimeout(() => headingRef.current?.focus(), 0);
+    }
+  }, [cur, stages, announce, closed, ticket.state]);
+
+  // When the person picks another stage in the stepper.
+  useEffect(() => {
+    if (prevShown.current !== shown) {
+      prevShown.current = shown;
+      headingRef.current?.focus();
+    }
+  }, [shown]);
+
+  const view = (sid: StageId) => {
+    setViewing(sid);
+    const idx = stages.findIndex((s) => s.id === sid);
+    announce(`Stage ${idx + 1} of ${stages.length}: ${stages[idx].title}${sid !== cur || closed ? ' (read-only)' : ''}`);
+  };
+
+  // Next-stage button state.
+  const canAdvanceHere = !readOnly && cur !== 'finish';
+  let nextReason: string | undefined;
+  if (canAdvanceHere) {
+    if (cur === 'approvals') nextReason = curEv.blockedReason ?? 'Waiting on client team.';
+    else if (!curEv.resolved) nextReason = curEv.blockedReason;
+  }
+  const nextEnabled = canAdvanceHere && !nextReason && !state.paused;
+  const actions = readOnly ? [] : ev.actions;
+  const primaryIndex = nextEnabled ? -1 : actions.findIndex((a) => a.enabled && a.action.type !== 'close_incomplete');
+  const showPreview = stages.findIndex((s) => s.id === 'setup') <= curIdx || (closed && ticket.closedAtStage !== 'intake' && ticket.closedAtStage !== 'identity');
+  const guide = scenario && !readOnly ? guideFor(ticket, curEv, scenario) : scenario && closed ? guideFor(ticket, curEv, scenario) : undefined;
+  const pendingApproval = ticket.approvals.find((a) => a.status === 'pending');
+
+  return (
+    <>
+      <div className="ticket-head">
+        <p className="small" style={{ margin: 0 }}>
+          <Link to="/queue">
+            <Icon name="arrowLeft" /> Back to queue
+          </Link>
+        </p>
+        <h1 data-testid="ticket-heading">
+          {ticket.id} · {REQUEST_LABELS[effectiveType(ticket)]}
+          <StatusPill status={queueStatus(ticket.state)} />
+        </h1>
+        <div className="ticket-meta">
+          <span>
+            <Icon name="person" /> {ticket.requester.name}
+          </span>
+          <span>{ticket.company}</span>
+          <span>Age {formatAge(ticket.createdAt)}</span>
+          {ticket.correctedType && <span>Corrected from “{REQUEST_LABELS[ticket.selectedType]}”</span>}
+        </div>
+        <Stepper stages={stages} statuses={statuses} current={cur} viewing={shown} reachedIndex={curIdx} onView={view} />
+      </div>
+
+      <div className={`workspace ${guide ? '' : 'no-guide'}`}>
+        {guide && scenario && (
+          <div className="area-guide">
+            <GuidePanel scenario={scenario} guide={guide} stepLabel={closed ? 'Scenario finished' : `Stage ${curIdx + 1} of ${stages.length}: ${stages[curIdx].title}`} />
+          </div>
+        )}
+
+        <section className="area-stage" aria-labelledby="stage-h">
+          {closed && <ScenarioSummary ticket={ticket} scenario={scenario} />}
+          <div className="card" style={closed ? { marginTop: 16 } : undefined} data-testid="stage-panel" data-stage={shown}>
+            <h2 id="stage-h" ref={headingRef} tabIndex={-1} data-testid="stage-heading">
+              Stage {shownIdx + 1} of {stages.length}: {stages[shownIdx].title}
+            </h2>
+            <p className="muted">{stages[shownIdx].summary}</p>
+            {readOnly && (
+              <p className="readonly-note" data-testid="readonly-note">
+                <Icon name="lock" />
+                {closed
+                  ? `This ticket is ${queueStatus(ticket.state).toLowerCase()} and read-only. Closed tickets cannot be reopened.`
+                  : 'You are viewing a completed stage. It is read-only.'}
+              </p>
+            )}
+            <DecisionList rows={ev.rows} />
+            {!readOnly && shown === 'approvals' && pendingApproval && (
+              <div className="human-actions">
+                <p>
+                  The client team must decide <strong>{pendingApproval.id}</strong>. In this demo you act as the client team on the Approvals screen.
+                </p>
+                <Link className="btn btn-primary" to={`/approvals/${pendingApproval.id}`} data-testid="open-approval">
+                  <Icon name="inbox" />
+                  Open {pendingApproval.id} in Approvals
+                </Link>
+              </div>
+            )}
+            <HumanActions key={`${shown}-${ticket.state}`} ticket={ticket} actions={actions} scenario={scenario} primaryIndex={primaryIndex} />
+
+            <div className="stage-footer">
+              {shownIdx > 0 ? (
+                <ActionButton ignorePause icon="arrowLeft" onClick={() => view(stages[shownIdx - 1].id)} data-testid="back-stage">
+                  Back: {stages[shownIdx - 1].title}
+                </ActionButton>
+              ) : (
+                <span />
+              )}
+              {readOnly && shownIdx < curIdx ? (
+                <ActionButton ignorePause onClick={() => view(stages[shownIdx + 1].id)} data-testid="forward-stage">
+                  Forward: {stages[shownIdx + 1].title}
+                  <Icon name="arrowRight" />
+                </ActionButton>
+              ) : canAdvanceHere ? (
+                <ActionButton variant={nextEnabled ? 'primary' : 'secondary'} disabledReason={nextReason} onClick={dispatchAdvance} data-testid="next-stage">
+                  Next stage: {NEXT_TITLE[cur] ?? ''}
+                  <Icon name="arrowRight" />
+                </ActionButton>
+              ) : (
+                <span />
+              )}
+            </div>
+          </div>
+        </section>
+
+        <div className="area-info stack">
+          <TicketFields ticket={ticket} />
+          <HrComparison ticket={ticket} hr={hr} />
+          {showPreview && <AccountPreviewPanel preview={preview} />}
+          <Comments ticket={ticket} />
+        </div>
+      </div>
+    </>
+  );
+}
