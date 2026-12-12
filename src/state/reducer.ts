@@ -10,6 +10,7 @@ import {
 } from '../rules/types';
 import { canTransition } from './machine';
 import { closeReasonFor } from '../rules/closeReasons';
+import { fillTemplate } from '../rules/data/commentTemplates';
 import { evaluate, previewFor, ruleContext } from './context';
 import { buildInitialState, ticketFromScenario } from './seed';
 import type { Action, AppState, LogEntry } from './types';
@@ -198,7 +199,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       const project = action.project.trim();
       const reason = action.reason.trim();
       if (!project || !reason) reject('Enter both the project and the reason.');
-      const next = d.comment({ ...t, necessity: { project, reason } }, at, `Access necessity — project: ${project}. Reason: ${reason}`, 'H3');
+      const next = d.comment({ ...t, necessity: { project, reason } }, at, fillTemplate('access-necessity', { project, reason }), 'H3');
       d.put(next);
       d.log(at, next, 'Specialist', 'H3 Access necessity recorded', `Project: ${project}`, 'H3');
       return;
@@ -259,10 +260,8 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
           approvals: next.approvals.map((a) => (a.status === 'pending' ? { ...a, status: 'rejected', decidedAt: at, reason: 'Ticket closed after another item was rejected.' } : a)),
         };
         next = d.ensureF1(next, at);
-        const head = `${next.id} — ${REQUEST_LABELS[effectiveType(next)]}.`;
-        const text = item.kind === 'H5'
-          ? `${head} The client team could not set up your department: ${reason}. Please contact the client team, then submit a new request.`
-          : `${head} The client team did not approve "${item.what}": ${reason}. Please submit a new request if anything changes.`;
+        const vals = { requestNumber: next.id, label: REQUEST_LABELS[effectiveType(next)], item: item.what, reason };
+        const text = fillTemplate(item.kind === 'H5' ? 'department-setup-rejected' : 'rejected-by-client-team', vals);
         next = d.comment(next, at, text, item.kind, 'Client team');
         d.put(next);
         d.move(next, 'closed_incomplete', at, 'Client team', `Closed as incomplete after ${item.kind} rejection`, item.kind);
@@ -282,7 +281,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       const t = d.open(action.ticketId);
       if (t.state !== 'finishing') reject('The dashboard group add is requested at Finish.');
       hasAction(t, 'request_group_add') ?? reject('No dashboard group add is needed for this ticket.');
-      const next = d.comment({ ...t, groupAddRequestedFrom: action.from }, at, `Asked the ${action.from.toLowerCase()} to add ${t.requester.email} to the SSO dashboard group.`, 'F2');
+      const next = d.comment({ ...t, groupAddRequestedFrom: action.from }, at, fillTemplate('group-add-request', { who: action.from.toLowerCase(), email: t.requester.email }), 'F2');
       d.put(next);
       d.log(at, next, 'Specialist', 'F2 Dashboard group add requested', `Requested from the ${action.from.toLowerCase()}`, 'F2');
       return;

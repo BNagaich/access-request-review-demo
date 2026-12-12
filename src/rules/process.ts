@@ -7,6 +7,7 @@ import {
   type RuleFn,
 } from './rules';
 import { GENERIC_DEFAULT_ROLE } from './data/roles';
+import { fillTemplate } from './data/commentTemplates';
 import {
   REQUEST_LABELS,
   type ApprovalKind,
@@ -117,18 +118,18 @@ function setupRows(ticket: Ticket, hr: HrRecord | undefined, dir: ProcurementDir
 
 /** Template comment for a close in Account setup (R11 / R12 failure). */
 export function setupFailureComment(ticket: Ticket, hr: HrRecord | undefined, dir: ProcurementDirectory): { comment: string; ruleId: string } | undefined {
-  const head = `${ticket.id} — ${REQUEST_LABELS[effectiveType(ticket)]}.`;
+  const base = { requestNumber: ticket.id, label: REQUEST_LABELS[effectiveType(ticket)], managerInHr: hr?.managerName };
   const type = effectiveType(ticket);
   if (type === 'update_next_approver' && R11(ticket, hr, dir).result === 'fail') {
     return {
       ruleId: 'R11',
-      comment: `${head} The next approver you asked for (${ticket.newNextApprover ?? 'none given'}) is not your manager in the HR system (${hr?.managerName}). Please submit a new request naming your HR manager.`,
+      comment: fillTemplate('next-approver-mismatch', { ...base, requestedApprover: ticket.newNextApprover ?? 'none given' }),
     };
   }
   if (type === 'update_access' && ticket.requestedDepartment !== undefined && R12(ticket, hr, dir).result === 'fail') {
     return {
       ruleId: 'R12',
-      comment: `${head} The department you asked for (${ticket.requestedDepartment}) does not match the HR system (${hr?.department}). Please get your department updated in the HR system first, then submit a new request.`,
+      comment: fillTemplate('department-mismatch', { ...base, requestedDepartment: ticket.requestedDepartment, departmentInHr: hr?.department }),
     };
   }
   return undefined;

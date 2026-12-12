@@ -455,3 +455,19 @@ dialog::backdrop { background: rgba(16, 24, 40, 0.55); }
 .pending-list li { display: flex; flex-direction: column; padding: var(--s-2) 0; border-bottom: 1px solid var(--c-border); }
 .pending-list li:last-child { border-bottom: 0; }
 .queue-summary { margin: 0 0 var(--s-3); }
+
+/* ---------- Tabs and reference tables ---------- */
+.tablist { display: flex; flex-wrap: wrap; gap: var(--s-1); border-bottom: 1px solid var(--c-border); margin-bottom: var(--s-3); }
+.tab {
+  font: inherit; font-weight: 600; color: var(--c-text-muted); background: none; border: 0; cursor: pointer;
+  min-height: var(--target); padding: 0 var(--s-3); border-bottom: 3px solid transparent; margin-bottom: -1px; border-radius: var(--radius) var(--radius) 0 0;
+}
+.tab:hover { color: var(--c-text); background: var(--c-surface-2); }
+.tab[aria-selected='true'] { color: var(--c-accent-hover); border-bottom-color: var(--c-accent); }
+.tabpanel:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; }
+.ref-note { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-2) var(--s-3); background: var(--c-surface-2); border-radius: var(--radius); }
+tr.row-highlight > * { background: var(--c-accent-soft); }
+tr.row-highlight > th { box-shadow: inset 4px 0 0 var(--c-accent); }
+.row-flag { font-weight: 600; color: var(--c-accent-hover); }
+.why-links { margin: var(--s-1) 0 0; padding-left: var(--s-4); }
+input[type='search'] { font: inherit; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--radius); min-height: var(--target); padding: var(--s-2); width: 100%; }

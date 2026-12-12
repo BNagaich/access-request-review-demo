@@ -18,7 +18,7 @@ function watchConsole(page: Page) {
   return errors;
 }
 
-const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference', '/#/reference?rule=R10', '/#/rules', '/#/assistant', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
+const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference/rules', '/#/reference/rules?rule=R10', '/#/reference/approval-limits?row=EMEA-Director', '/#/reference/companies', '/#/reference/roles', '/#/reference/groups', '/#/reference/comment-templates', '/#/rules', '/#/assistant', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
 
 test.describe('Accessibility (axe) and console', () => {
   for (const route of ROUTES) {

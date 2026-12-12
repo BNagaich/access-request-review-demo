@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { getDefinition } from '../../rules/definitions';
+import { referenceHref } from '../../rules/reference';
 import type { DecisionRow } from '../../rules/process';
 import type { InputValue } from '../../rules/types';
 import { Icon } from '../Icon';
@@ -44,7 +45,18 @@ export function Why({ row }: { row: DecisionRow }) {
         <p style={{ marginTop: 8 }}>
           <strong>Result:</strong> {row.result.reason}
         </p>
-        <Link to={`/rules?rule=${def.id}`}>See {def.id} on the Rules screen</Link>
+        <ul className="why-links">
+          <li>
+            <Link to={referenceHref('rules', def.id)}>See {def.id} in Reference</Link>
+          </li>
+          {(row.result.refs ?? []).map((r) => (
+            <li key={`${r.table}-${r.rowId ?? ''}`}>
+              <Link to={referenceHref(r.table, r.rowId)} data-testid={`why-ref-${r.table}`}>
+                {r.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </details>
   );
@@ -68,7 +80,13 @@ export function DecisionList({ rows }: { rows: DecisionRow[] }) {
           {!r.isHuman && <Why row={r} />}
           {r.isHuman && (
             <p className="small muted" style={{ marginTop: 8 }}>
-              Human step: a person decides. <Link to={`/rules?rule=${r.id}`}>About {r.id}</Link>
+              Human step: a person decides. <Link to={referenceHref('rules', r.id)}>About {r.id}</Link>
+              {(r.result.refs ?? []).map((ref) => (
+                <span key={`${ref.table}-${ref.rowId ?? ''}`}>
+                  {' · '}
+                  <Link to={referenceHref(ref.table, ref.rowId)}>{ref.label}</Link>
+                </span>
+              ))}
             </p>
           )}
         </article>

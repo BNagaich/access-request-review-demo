@@ -5,7 +5,7 @@ import { ActivityLogScreen } from './screens/ActivityLogScreen';
 import { ApprovalDetailScreen, ApprovalsScreen } from './screens/ApprovalsScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { QueueScreen } from './screens/QueueScreen';
-import { RulesScreen } from './screens/RulesScreen';
+import { ReferenceScreen } from './screens/ReferenceScreen';
 import { DashboardScreen } from './screens/DashboardScreen';
 import { AssistantScreen } from './screens/AssistantScreen';
 import { TicketScreen } from './screens/TicketScreen';
@@ -24,8 +24,8 @@ export function App() {
                 <Route path="/approvals" element={<ApprovalsScreen />} />
                 <Route path="/approvals/:approvalId" element={<ApprovalDetailScreen />} />
                 <Route path="/log" element={<ActivityLogScreen />} />
-                <Route path="/reference" element={<RulesScreen />} />
-                <Route path="/reference/:tab" element={<RulesScreen />} />
+                <Route path="/reference" element={<ReferenceRedirect />} />
+                <Route path="/reference/:tab" element={<ReferenceScreen />} />
                 <Route path="/rules" element={<RulesRedirect />} />
                 <Route path="/assistant" element={<AssistantScreen />} />
                 <Route path="*" element={<NotFoundScreen />} />
@@ -41,5 +41,10 @@ export function App() {
 /** Old #/rules links keep working. */
 function RulesRedirect() {
   const { search } = useLocation();
-  return <Navigate to={`/reference${search}`} replace />;
+  return <Navigate to={`/reference/rules${search}`} replace />;
+}
+
+function ReferenceRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/reference/rules${search}`} replace />;
 }

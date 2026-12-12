@@ -247,8 +247,10 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const prev = prevPath.current;
     prevPath.current = location.pathname;
-    // Skip the first render so the skip link stays the first thing focused.
+    // Skip the first render (so the skip link stays first) and in-page tab switches,
+    // which keep focus on the tab the person is using.
     if (prev === null || prev === location.pathname) return;
+    if ((location.state as { keepFocus?: boolean } | null)?.keepFocus) return;
     // Move focus to the new page heading on route change.
     const t = window.setTimeout(() => {
       const h1 = document.querySelector<HTMLElement>('main h1');

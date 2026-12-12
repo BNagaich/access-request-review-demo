@@ -131,7 +131,7 @@ export function AccountPreviewPanel({ preview }: { preview: AccountPreview | und
                   <br />
                   <span className="setby muted">
                     Set by{' '}
-                    {/^[RHF]\d/.test(f.setBy) ? <Link to={`/rules?rule=${f.setBy.split(' ')[0]}`}>{f.setBy}</Link> : f.setBy}
+                    {/^[RHF]\d/.test(f.setBy) ? <Link to={`/reference/rules?rule=${f.setBy.split(' ')[0]}`}>{f.setBy}</Link> : f.setBy}
                   </span>
                 </dd>
               </div>

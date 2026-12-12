@@ -5,6 +5,7 @@ import { UNKNOWN_TITLE_LIMIT, approvalLimitRow } from './data/approvalLimits';
 import { CLIENT_NAME, DEFAULT_LICENSE, entityByName } from './data/entities';
 import { contentGroupFor, countryGroupFor, newGroupId } from './data/groups';
 import { GENERIC_DEFAULT_ROLE, STANDARD_ROLES } from './data/roles';
+import { fillTemplate } from './data/commentTemplates';
 
 
 export function formatMoney(n: number, currency: string | null | undefined): string {
@@ -143,16 +144,10 @@ export const R4: RuleFn = (ticket, hr, directory) => {
 
 /** The template comment R5 posts, chosen by the first failed identity rule. */
 export function identityFailureComment(ticket: Ticket, hr: HrRecord | undefined, directory: ProcurementDirectory): string | undefined {
-  const head = `${ticket.id} — ${REQUEST_LABELS[effectiveType(ticket)]}.`;
-  if (R2(ticket, hr, directory).result === 'fail') {
-    return `${head} We could not find an active record for you in the HR system. Please ask your HR contact to add you to the HR system, then submit a new request.`;
-  }
-  if (R3(ticket, hr, directory).result === 'fail') {
-    return `${head} The manager on your request (${ticket.managerName}) does not match your manager in the HR system (${hr?.managerName}). Please correct the manager and submit a new request.`;
-  }
-  if (R4(ticket, hr, directory).result === 'fail') {
-    return `${head} Your manager (${hr?.managerName}) does not have an active procurement account. Please ask your manager to request a procurement account, then submit a new request.`;
-  }
+  const base = { requestNumber: ticket.id, label: REQUEST_LABELS[effectiveType(ticket)], managerOnTicket: ticket.managerName, managerInHr: hr?.managerName };
+  if (R2(ticket, hr, directory).result === 'fail') return fillTemplate('no-hr-record', base);
+  if (R3(ticket, hr, directory).result === 'fail') return fillTemplate('manager-mismatch', base);
+  if (R4(ticket, hr, directory).result === 'fail') return fillTemplate('manager-no-account', base);
   return undefined;
 }
 
@@ -164,11 +159,13 @@ export const R5: RuleFn = (ticket, hr, directory) => {
   const inputs = { 'Failed identity checks': failed.length ? failed : 'none' };
   if (!failed.length) return { result: 'not_applicable', reason: 'All identity checks passed; nothing to close.', inputs };
   const comment = identityFailureComment(ticket, hr, directory) ?? '';
+  const template = failed[0] === 'R2' ? 'no-hr-record' : failed[0] === 'R3' ? 'manager-mismatch' : 'manager-no-account';
   return {
     result: 'needs_action',
     reason: `${failed.join(', ')} failed. The ticket must close as incomplete with the template comment. Specialist confirms.`,
     inputs,
     outputs: { comment },
+    refs: [{ table: 'comment-templates', rowId: template, label: 'Comment templates: closed incomplete' }],
   };
 };
 
@@ -305,7 +302,7 @@ export const R11: RuleFn = (ticket, hr) => {
   if (norm(ticket.newNextApprover) === norm(hr.managerName)) {
     return { result: 'pass', reason: 'Matches the HR manager. Update with no further approval.', inputs, outputs: { nextApprover: hr.managerName } };
   }
-  return { result: 'fail', reason: `${ticket.newNextApprover} is not the manager in the HR record (${hr.managerName}).`, inputs };
+  return { result: 'fail', reason: `${ticket.newNextApprover} is not the manager in the HR record (${hr.managerName}).`, inputs, refs: [{ table: 'comment-templates', rowId: 'next-approver-mismatch', label: 'Comment templates: next approver mismatch' }] };
 };
 
 export const R12: RuleFn = (ticket, hr) => {
@@ -319,6 +316,7 @@ export const R12: RuleFn = (ticket, hr) => {
     result: 'fail',
     reason: `"${ticket.requestedDepartment}" does not match the HR record ("${hr.department}"). The user must get their department updated in the HR system first.`,
     inputs,
+    refs: [{ table: 'comment-templates', rowId: 'department-mismatch', label: 'Comment templates: department mismatch' }],
   };
 };
 
@@ -371,15 +369,16 @@ export const H5: RuleFn = (ticket, hr) => {
 // ---------- Finish ----------
 
 export function requestComment(ticket: Ticket): string {
-  return `${ticket.id} — ${REQUEST_LABELS[effectiveType(ticket)]}`;
+  return fillTemplate('request-comment', { requestNumber: ticket.id, label: REQUEST_LABELS[effectiveType(ticket)] });
 }
 
 export const F1: RuleFn = (ticket) => {
   const expected = requestComment(ticket);
   const posted = ticket.comments.some((c) => c.source === 'F1');
   const inputs = { 'Request number': ticket.id, Label: REQUEST_LABELS[effectiveType(ticket)] };
-  if (posted) return { result: 'pass', reason: `Posted: "${expected}".`, inputs };
-  return { result: 'needs_action', reason: `Post the request comment "${expected}".`, inputs, outputs: { comment: expected } };
+  const refs = [{ table: 'comment-templates' as const, rowId: 'request-comment', label: 'Comment templates: request label comment' }];
+  if (posted) return { result: 'pass', reason: `Posted: "${expected}".`, inputs, refs };
+  return { result: 'needs_action', reason: `Post the request comment "${expected}".`, inputs, outputs: { comment: expected }, refs };
 };
 
 export function needsDashboardGroup(ticket: Ticket): boolean {
@@ -387,13 +386,15 @@ export function needsDashboardGroup(ticket: Ticket): boolean {
   return t === 'new_access' || t === 'reactivate_account';
 }
 
+const F2_REFS = [{ table: 'comment-templates' as const, rowId: 'group-add-request', label: 'Comment templates: dashboard group add request' }];
+
 export const F2: RuleFn = (ticket) => {
   const inputs = { 'Request type': REQUEST_LABELS[effectiveType(ticket)] };
   if (!needsDashboardGroup(ticket)) return { result: 'not_applicable', reason: 'Only new and reactivated accounts need the SSO dashboard group.', inputs };
   if (ticket.groupAddRequestedFrom) {
-    return { result: 'pass', reason: `Requested from the ${ticket.groupAddRequestedFrom.toLowerCase()}.`, inputs };
+    return { result: 'pass', reason: `Requested from the ${ticket.groupAddRequestedFrom.toLowerCase()}.`, inputs, refs: F2_REFS };
   }
-  return { result: 'needs_action', reason: 'Ask your supervisor or the client team to add the user to the SSO dashboard group.', inputs };
+  return { result: 'needs_action', reason: 'Ask your supervisor or the client team to add the user to the SSO dashboard group.', inputs, refs: F2_REFS };
 };
 
 export const RULE_FNS: Record<string, RuleFn> = { R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, H1, H2, H3, H4, H5, F1, F2 };
