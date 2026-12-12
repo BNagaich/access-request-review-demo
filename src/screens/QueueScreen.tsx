@@ -88,8 +88,8 @@ export function QueueScreen() {
         <div>
           <h1>Queue</h1>
           <p className="muted">
-            Fictional user-access requests waiting for review. Rules run automatically; every decision a person owns needs a click and is logged.
-            New here? Use <strong>Start guided demo</strong> in the top bar.
+            Everyone who wants in. The rules check each request automatically; anything a person decides needs your click, and it’s all logged. New
+            here? Try <strong>Start guided demo</strong> in the top bar.
           </p>
         </div>
         {nextTicket ? (
@@ -166,8 +166,8 @@ export function QueueScreen() {
           </ul>
         )}
         {tickets.length === 0 || rows.length === 0 ? (
-          <EmptyState title={tickets.length === 0 ? 'The queue is clear' : 'No tickets match these filters'}>
-            <p>{tickets.length === 0 ? 'There is nothing to review right now.' : 'Change the filters to see more tickets.'}</p>
+          <EmptyState title={tickets.length === 0 ? 'All clear at the door. No tickets waiting.' : 'No tickets match these filters.'}>
+            <p>{tickets.length === 0 ? 'Put the kettle on, or run a guided scenario.' : 'Remove a filter chip to see more tickets.'}</p>
             <button type="button" className="btn btn-primary" onClick={(e) => picker.open(e.currentTarget)}>
               Start guided demo
             </button>

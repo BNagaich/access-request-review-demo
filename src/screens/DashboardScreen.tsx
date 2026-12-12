@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DistributionChart } from '../components/DistributionChart';
 import { EmptyState } from '../components/EmptyState';
+import { DoorIllustration } from '../components/Illustration';
 import { Icon, type IconName } from '../components/Icon';
 import { formatAge } from '../components/format';
 import { usePageTitle } from '../components/usePageTitle';
@@ -38,7 +39,7 @@ export function DashboardScreen() {
 
   return (
     <div className="dashboard">
-      <section className="welcome" aria-labelledby="welcome-h">
+      <section className="welcome card" aria-labelledby="welcome-h">
         <div>
           <h1 id="welcome-h" data-testid="greeting">{greeting(now)}</h1>
           <p className="welcome-line" data-testid="door-line">{doorLine(kpis.unassigned)}</p>
@@ -57,6 +58,7 @@ export function DashboardScreen() {
             </button>
           </div>
         </div>
+        <DoorIllustration size={150} />
       </section>
 
       <section aria-labelledby="kpi-h">

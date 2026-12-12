@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Icon, type IconName } from './Icon';
+import type { IconName } from './Icon';
+import { DoorIllustration } from './Illustration';
 
-export function EmptyState({ icon = 'inbox', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
+export function EmptyState({ title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
   return (
     <div className="empty" data-testid="empty-state">
-      <Icon name={icon} />
+      <DoorIllustration size={88} />
       <h2>{title}</h2>
       {children}
     </div>

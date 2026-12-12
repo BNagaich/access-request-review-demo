@@ -3,7 +3,7 @@ import type { Scenario } from '../../fixtures/scenarios';
 import type { AvailableAction } from '../../rules/process';
 import { effectiveType, needsDashboardGroup, requestComment } from '../../rules/rules';
 import { REQUEST_LABELS, REQUEST_TYPES, type RequestType, type Ticket } from '../../rules/types';
-import { useAnnounce, useStore } from '../../state/store';
+import { useStore } from '../../state/store';
 import { ActionButton } from '../ActionButton';
 import { Dialog } from '../Dialog';
 import { Icon } from '../Icon';
@@ -53,7 +53,6 @@ function Box({ title, children, testId }: { title: string; children: ReactNode; 
 
 function CorrectType({ ticket, suggested, scenario, primary }: { ticket: Ticket; suggested: RequestType; scenario?: Scenario; primary: boolean }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const id = useId();
   const [value, setValue] = useState<RequestType>(scenario?.demo.correctedType ?? suggested);
   return (
@@ -79,7 +78,6 @@ function CorrectType({ ticket, suggested, scenario, primary }: { ticket: Ticket;
         data-testid="apply-correction"
         onClick={() => {
           dispatch({ type: 'CORRECT_TYPE', ticketId: ticket.id, requestType: value });
-          announce(`Request type corrected to ${REQUEST_LABELS[value]}.`);
         }}
       >
         Apply correction
@@ -90,7 +88,6 @@ function CorrectType({ ticket, suggested, scenario, primary }: { ticket: Ticket;
 
 function CloseIncomplete({ ticket, comment, ruleId }: { ticket: Ticket; comment: string; ruleId: string }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement | null>(null);
   const f1Posted = ticket.comments.some((c) => c.source === 'F1');
@@ -121,7 +118,6 @@ function CloseIncomplete({ ticket, comment, ruleId }: { ticket: Ticket; comment:
               onClick={() => {
                 setOpen(false);
                 dispatch({ type: 'CLOSE_INCOMPLETE', ticketId: ticket.id });
-                announce(`${ticket.id} closed as incomplete.`);
               }}
             >
               Close as incomplete
@@ -144,7 +140,6 @@ function CloseIncomplete({ ticket, comment, ruleId }: { ticket: Ticket; comment:
 
 function RecordNecessity({ ticket, scenario, primary }: { ticket: Ticket; scenario?: Scenario; primary: boolean }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const pid = useId();
   const rid = useId();
   const [project, setProject] = useState(ticket.necessity?.project ?? scenario?.demo.project ?? '');
@@ -158,7 +153,6 @@ function RecordNecessity({ ticket, scenario, primary }: { ticket: Ticket; scenar
       return;
     }
     dispatch({ type: 'RECORD_NECESSITY', ticketId: ticket.id, project, reason });
-    announce('Project and reason recorded on the ticket.');
   };
   return (
     <Box title="H3 · Access necessity" testId="action-necessity">
@@ -180,7 +174,6 @@ function RecordNecessity({ ticket, scenario, primary }: { ticket: Ticket; scenar
 
 function SetDepartment({ ticket, scenario, primary }: { ticket: Ticket; scenario?: Scenario; primary: boolean }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const id = useId();
   const [value, setValue] = useState(ticket.requestedDepartment ?? scenario?.demo.requestedDepartment ?? '');
   const [error, setError] = useState<string>();
@@ -203,7 +196,6 @@ function SetDepartment({ ticket, scenario, primary }: { ticket: Ticket; scenario
           }
           setError(undefined);
           dispatch({ type: 'SET_REQUESTED_DEPARTMENT', ticketId: ticket.id, department: value });
-          announce('Department checked against the HR record.');
         }}
       >
         Check against HR record
@@ -214,7 +206,6 @@ function SetDepartment({ ticket, scenario, primary }: { ticket: Ticket; scenario
 
 function GroupAdd({ ticket, scenario, primary }: { ticket: Ticket; scenario?: Scenario; primary: boolean }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const name = useId();
   const [from, setFrom] = useState<'Supervisor' | 'Client team'>(scenario?.demo.groupAddFrom ?? 'Supervisor');
   return (
@@ -234,7 +225,6 @@ function GroupAdd({ ticket, scenario, primary }: { ticket: Ticket; scenario?: Sc
         data-testid="request-group-add"
         onClick={() => {
           dispatch({ type: 'REQUEST_GROUP_ADD', ticketId: ticket.id, from });
-          announce('Dashboard group add request recorded.');
         }}
       >
         Record group add request
@@ -245,7 +235,6 @@ function GroupAdd({ ticket, scenario, primary }: { ticket: Ticket; scenario?: Sc
 
 function CloseComplete({ ticket, scenario, enabled, reason, primary }: { ticket: Ticket; scenario?: Scenario; enabled: boolean; reason?: string; primary: boolean }) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   const id = useId();
   const [text, setText] = useState(scenario?.demo.closingComment ?? 'Access set up as requested. Closing this ticket.');
   const [error, setError] = useState<string>();
@@ -295,7 +284,6 @@ function CloseComplete({ ticket, scenario, enabled, reason, primary }: { ticket:
               onClick={() => {
                 setOpen(false);
                 dispatch({ type: 'CLOSE_COMPLETE', ticketId: ticket.id, closingComment: text });
-                announce(`${ticket.id} closed as complete.`);
               }}
             >
               Close as complete
@@ -316,7 +304,6 @@ function CloseComplete({ ticket, scenario, enabled, reason, primary }: { ticket:
 
 export function HumanActions({ ticket, actions, scenario, primaryIndex }: Props) {
   const { dispatch } = useStore();
-  const announce = useAnnounce();
   if (!actions.length) return null;
   return (
     <div className="human-actions stack" data-testid="human-actions">
@@ -351,7 +338,6 @@ export function HumanActions({ ticket, actions, scenario, primaryIndex }: Props)
                   data-testid="request-approval"
                   onClick={() => {
                     dispatch({ type: 'REQUEST_APPROVAL', ticketId: ticket.id });
-                    announce('Sent for client team approval. The ticket is waiting on the client team.');
                   }}
                 >
                   Send for client team approval
@@ -369,7 +355,6 @@ export function HumanActions({ ticket, actions, scenario, primaryIndex }: Props)
                   data-testid="notify-client-team"
                   onClick={() => {
                     dispatch({ type: 'NOTIFY_CLIENT_TEAM', ticketId: ticket.id });
-                    announce('Client team notified. The ticket is waiting on the client team.');
                   }}
                 >
                   Notify client team
@@ -389,7 +374,6 @@ export function HumanActions({ ticket, actions, scenario, primaryIndex }: Props)
                   data-testid="post-request-comment"
                   onClick={() => {
                     dispatch({ type: 'POST_REQUEST_COMMENT', ticketId: ticket.id });
-                    announce('Request comment posted.');
                   }}
                 >
                   Post request comment

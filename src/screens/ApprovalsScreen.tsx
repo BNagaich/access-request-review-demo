@@ -12,7 +12,7 @@ import { getDefinition } from '../rules/definitions';
 import { effectiveType } from '../rules/rules';
 import { REQUEST_LABELS, type ApprovalItem, type Ticket } from '../rules/types';
 import { queueStatus } from '../state/machine';
-import { useAnnounce, useStore } from '../state/store';
+import { useStore } from '../state/store';
 import { NotFoundScreen } from './NotFoundScreen';
 
 function allItems(tickets: Record<string, Ticket>): { item: ApprovalItem; ticket: Ticket }[] {
@@ -38,7 +38,7 @@ export function ApprovalsScreen() {
         <h2 id="pend-h">Waiting on the client team ({pending.length})</h2>
         {pending.length === 0 ? (
           <EmptyState title="Nothing waiting on approval.">
-            <p>When a ticket needs extra roles, extra groups, a mirror user or a department fix, it appears here.</p>
+            <p>When a ticket needs extra roles, extra groups, a mirror user or a department fix, it waits here for the client team.</p>
             <Link to="/queue" className="btn">
               Go to the queue
             </Link>
@@ -120,7 +120,6 @@ export function ApprovalsScreen() {
 export function ApprovalDetailScreen() {
   const { approvalId = '' } = useParams();
   const { state, dispatch } = useStore();
-  const announce = useAnnounce();
   const found = allItems(state.tickets).find((x) => x.item.id === approvalId);
   usePageTitle(found ? `${found.item.id} · Approval` : 'Approval not found');
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -142,7 +141,6 @@ export function ApprovalDetailScreen() {
     }
     setRejectOpen(false);
     dispatch({ type: 'DECIDE_APPROVAL', approvalId: item.id, decision: 'reject', reason });
-    announce(`${item.id} rejected. ${ticket.id} closed as incomplete.`);
   };
 
   return (
@@ -198,7 +196,6 @@ export function ApprovalDetailScreen() {
                   data-testid="approve"
                   onClick={() => {
                     dispatch({ type: 'DECIDE_APPROVAL', approvalId: item.id, decision: 'approve' });
-                    announce(`${item.id} approved. ${ticket.id} returns to its next stage.`);
                   }}
                 >
                   Approve

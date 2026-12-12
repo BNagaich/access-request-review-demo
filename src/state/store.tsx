@@ -67,10 +67,16 @@ const AnnounceContext = createContext<(msg: string) => void>(() => {});
 export function AnnouncerProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
   const timer = useRef<number>();
+  const queue = useRef<string[]>([]);
+  // Messages that arrive together (e.g. a toast and a stage change) are read as one.
   const announce = useCallback((msg: string) => {
+    if (!queue.current.includes(msg)) queue.current.push(msg);
     setMessage('');
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMessage(msg), 50);
+    timer.current = window.setTimeout(() => {
+      setMessage(queue.current.join(' '));
+      queue.current = [];
+    }, 80);
   }, []);
   return (
     <AnnounceContext.Provider value={announce}>

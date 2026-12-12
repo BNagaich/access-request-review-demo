@@ -10,13 +10,13 @@ export type CloseReason =
   | 'next_approver_mismatch'
   | 'rejected_by_client_team';
 
-export const CLOSE_REASONS: { key: CloseReason; label: string; ruleIds: string[] }[] = [
-  { key: 'no_hr_record', label: 'No HR record', ruleIds: ['R2', 'R5'] },
-  { key: 'manager_mismatch', label: 'Manager mismatch', ruleIds: ['R3', 'R5'] },
-  { key: 'manager_no_account', label: 'Manager has no account', ruleIds: ['R4', 'R5'] },
-  { key: 'department_mismatch', label: 'Department mismatch', ruleIds: ['R12'] },
-  { key: 'next_approver_mismatch', label: 'Next approver mismatch', ruleIds: ['R11'] },
-  { key: 'rejected_by_client_team', label: 'Rejected by client team', ruleIds: ['H1', 'H2', 'H4', 'H5'] },
+export const CLOSE_REASONS: { key: CloseReason; label: string; ruleIds: string[]; banner: string }[] = [
+  { key: 'no_hr_record', label: 'No HR record', ruleIds: ['R2', 'R5'], banner: "there's no active HR record for the requester." },
+  { key: 'manager_mismatch', label: 'Manager mismatch', ruleIds: ['R3', 'R5'], banner: "the manager on the ticket doesn't match the HR record." },
+  { key: 'manager_no_account', label: 'Manager has no account', ruleIds: ['R4', 'R5'], banner: "the manager doesn't have a procurement account." },
+  { key: 'department_mismatch', label: 'Department mismatch', ruleIds: ['R12'], banner: "the department asked for doesn't match the HR record." },
+  { key: 'next_approver_mismatch', label: 'Next approver mismatch', ruleIds: ['R11'], banner: "the next approver asked for isn't the manager in the HR record." },
+  { key: 'rejected_by_client_team', label: 'Rejected by client team', ruleIds: ['H1', 'H2', 'H4', 'H5'], banner: "the client team didn't approve the request." },
 ];
 
 /** Reason for a close triggered by `ruleId` (R5, R11, R12) or by a client-team rejection. */

@@ -12,6 +12,7 @@ import { Stepper } from '../components/ticket/Stepper';
 import { formatAge } from '../components/format';
 import { usePageTitle } from '../components/usePageTitle';
 import { getScenario } from '../fixtures/scenarios';
+import { CLOSE_REASONS } from '../rules/closeReasons';
 import { currentStage, evaluateStage, isClosed, stageStatuses, visibleStages } from '../rules/process';
 import { effectiveType } from '../rules/rules';
 import { REQUEST_LABELS, type StageId } from '../rules/types';
@@ -117,6 +118,22 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
             Check with assistant
           </Link>
         </div>
+        {ticket.state === 'closed_incomplete' && ticket.closeReason && (
+          <p className="outcome-banner outcome-turned-away" data-testid="outcome-banner">
+            <Icon name="x" />
+            <span>
+              <strong>Turned away:</strong> {CLOSE_REASONS.find((r) => r.key === ticket.closeReason)!.banner}
+            </span>
+          </p>
+        )}
+        {ticket.state === 'closed_complete' && !ticket.imported && (
+          <p className="outcome-banner outcome-welcome" data-testid="outcome-banner">
+            <Icon name="check" />
+            <span>
+              <strong>Welcome in:</strong> every check passed and the ticket is closed.
+            </span>
+          </p>
+        )}
         {ticket.imported && (
           <p className="imported-banner" role="note" data-testid="imported-banner">
             <Icon name="alert" />

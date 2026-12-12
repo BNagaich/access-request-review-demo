@@ -313,7 +313,7 @@ test.describe('App-level behaviour', () => {
     await page.getByTestId('guide-toggle').click();
     await expect(page.getByTestId('guide-body')).toBeHidden();
     await expect(page.getByTestId('guide-toggle')).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByTestId('live-region')).toHaveText('Guide collapsed.');
+    await expect(page.getByTestId('live-region')).toContainText('Guide collapsed.');
     await page.getByTestId('guide-toggle').click();
     await expect(page.getByTestId('guide-body')).toBeVisible();
   });

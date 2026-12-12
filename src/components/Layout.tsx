@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icon';
 import { useNavState, type NavState } from './useNavState';
 import { LogoMark } from './Logo';
 import { ScenarioPicker } from './ScenarioPicker';
+import { ActionToasts } from './Toasts';
 
 function TopBar({ nav }: { nav: NavState }) {
   const { state, dispatch } = useStore();
@@ -221,7 +222,7 @@ function Banners() {
       {state.paused && (
         <div className="banner banner-paused" role="status" data-testid="paused-banner">
           <Icon name="pause" />
-          <span>Processing is paused. Rules still show their results, but every action is disabled until you turn off “Pause processing”.</span>
+          <span>Processing is paused. The rules still show their results, but nothing changes until you resume.</span>
           <button type="button" className="btn btn-small" onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}>
             Resume processing
           </button>
@@ -279,6 +280,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </main>
       </div>
       <ScenarioPicker />
+      <ActionToasts />
     </>
   );
 }

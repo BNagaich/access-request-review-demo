@@ -30,6 +30,7 @@ export function GuidePanel({ scenario, guide, stepLabel }: { scenario: Scenario;
         </button>
       </div>
       <div id={bodyId} hidden={!open} className="guide-body" data-testid="guide-body">
+        <p className="guide-intro">I'll walk you through this one step at a time.</p>
         <p className="guide-progress">{stepLabel}</p>
         {guide.text.map((t) => (
           <p key={t}>{t}</p>

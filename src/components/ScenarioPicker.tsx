@@ -21,8 +21,8 @@ export function ScenarioPicker() {
   return (
     <Dialog open={picker.isOpen} title="Start guided demo" onClose={picker.close} wide returnFocusTo={picker.trigger} testId="scenario-picker">
       <p>
-        Pick a scenario. The app creates a fresh fictional ticket and opens it with a guide panel that explains each step. You make every
-        decision; the guide says what the scenario expects.
+        Pick a scenario and I’ll open a fresh fictional ticket with a guide beside it. You make every decision; the guide tells you what the
+        scenario expects, and the app follows whatever you choose.
       </p>
       {pause && (
         <p className="disabled-reason" role="status">
