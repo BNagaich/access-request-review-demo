@@ -9,7 +9,8 @@ import {
   REQUEST_LABELS, type Actor, type ApprovalItem, type ApprovalKind, type Comment, type Ticket, type TicketState,
 } from '../rules/types';
 import { canTransition } from './machine';
-import { evaluate, previewFor } from './context';
+import { closeReasonFor } from '../rules/closeReasons';
+import { evaluate, previewFor, ruleContext } from './context';
 import { buildInitialState, ticketFromScenario } from './seed';
 import type { Action, AppState, LogEntry } from './types';
 
@@ -30,7 +31,7 @@ const STATUS_WORD: Record<string, string> = {
 /** Mutable working copy used while applying one action. */
 class Draft {
   state: AppState;
-  constructor(s: AppState) {
+  constructor(s: AppState, public at: string) {
     this.state = { ...s, tickets: { ...s.tickets }, log: [...s.log], order: [...s.order] };
   }
   ticket(id: string): Ticket {
@@ -44,7 +45,7 @@ class Draft {
     return t;
   }
   put(t: Ticket) {
-    this.state.tickets[t.id] = t;
+    this.state.tickets[t.id] = { ...t, updatedAt: this.at };
   }
   log(at: string, ticket: Ticket | null, actor: Actor, action: string, result: string, ruleId?: string, transition?: LogEntry['transition']) {
     const seq = this.state.nextLogSeq++;
@@ -70,7 +71,11 @@ class Draft {
   move(t: Ticket, to: TicketState, at: string, actor: Actor, action: string, ruleId?: string): Ticket {
     if (!canTransition(t.state, to)) reject(`Transition ${t.state} → ${to} is not allowed.`);
     const closing = to === 'closed_complete' || to === 'closed_incomplete';
-    const next: Ticket = { ...t, state: to, closedAtStage: closing ? currentStage(t) : t.closedAtStage };
+    let next: Ticket = { ...t, state: to, closedAtStage: closing ? currentStage(t) : t.closedAtStage, closedAt: closing ? at : t.closedAt, updatedAt: at };
+    if (to === 'closed_incomplete' && ruleId) {
+      const { hr, dir } = ruleContext(t);
+      next = { ...next, closeReason: closeReasonFor(ruleId, t, hr, dir) };
+    }
     this.put(next);
     this.log(at, next, actor, action, `${t.state} → ${to}`, ruleId, { from: t.state, to });
     return next;
@@ -133,6 +138,15 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       d.state.order.push(id);
       d.log(at, t, 'Rule engine', 'Ticket received from Ticket system', `Created in state open (guided demo: ${sc.title})`);
       d.logRules(t, at);
+      return;
+    }
+    case 'IMPORT_TICKET': {
+      if (d.state.tickets[action.ticket.id]) reject(`${action.ticket.id} already exists.`);
+      const t = { ...action.ticket, updatedAt: at };
+      d.put(t);
+      d.state.order.push(t.id);
+      d.log(at, t, 'Rule engine', 'Ticket received from Ticket system', action.note);
+      if (!isClosed(t)) d.logRules(t, at);
       return;
     }
     case 'CORRECT_TYPE': {
@@ -280,7 +294,9 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       if (guard) reject(guard);
       const text = action.closingComment.trim();
       if (!text) reject('Enter a closing comment.');
-      const next = d.comment({ ...t, closingComment: text }, at, text, 'Closing comment');
+      const p = previewFor(t);
+      const granted = p ? { roles: p.data.roles, groups: p.data.groups, approvalLimit: p.data.approvalLimit } : undefined;
+      const next = d.comment({ ...t, closingComment: text, granted }, at, text, 'Closing comment');
       d.put(next);
       d.move(next, 'closed_complete', at, 'Specialist', 'Closed as complete');
       return;
@@ -301,7 +317,7 @@ export function applyAction(state: AppState, action: Action): ApplyResult {
     const error = 'Processing is paused. Turn off "Pause processing" to continue.';
     return { state: { ...state, lastError: { message: error, at: action.at } }, error };
   }
-  const d = new Draft({ ...state, lastError: undefined });
+  const d = new Draft({ ...state, lastError: undefined }, action.at);
   try {
     apply(d, action);
     return { state: d.state };

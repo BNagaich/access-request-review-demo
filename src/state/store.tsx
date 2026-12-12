@@ -3,7 +3,7 @@ import { reducer } from './reducer';
 import { buildInitialState } from './seed';
 import type { Action, AppState } from './types';
 
-const STORAGE_KEY = 'the-doorman:v1';
+const STORAGE_KEY = 'the-doorman:v2';
 
 function load(): AppState {
   try {

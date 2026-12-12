@@ -47,7 +47,7 @@ test.describe('Collapsible navigation', () => {
     await expect(page.getByTestId('sidebar')).toHaveAttribute('data-state', 'collapsed');
     await expect(page.getByTestId('nav-toggle')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeFocused();
     await expect(page.locator('.nav-tip', { hasText: 'Dashboard' })).toBeVisible();
     await page.getByTestId('nav-toggle').focus();
     await page.keyboard.press('Space');

@@ -15,6 +15,10 @@ interface Props<K extends string> {
   marker?: (key: K) => { tone: BarTone; icon: IconName } | undefined;
   /** Header label for the first table column. */
   dimension: string;
+  /** End of each bar's accessible name; says what activating it does. */
+  actionHint?: string;
+  /** Word for what is counted ("ticket"). */
+  noun?: string;
 }
 
 function useWidth<T extends HTMLElement>() {
@@ -39,9 +43,9 @@ function barPath(x: number, y: number, w: number, h: number) {
   return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
 }
 
-const plural = (n: number) => `${n} ticket${n === 1 ? '' : 's'}`;
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
-export function DistributionChart<K extends string>({ caption, testId, buckets, activeKey, onToggle, marker, dimension }: Props<K>) {
+export function DistributionChart<K extends string>({ caption, testId, buckets, activeKey, onToggle, marker, dimension, actionHint = 'Activate to filter the queue.', noun = 'ticket' }: Props<K>) {
   const [wrapRef, width] = useWidth<HTMLDivElement>();
   const [showTable, setShowTable] = useState(false);
   const captionId = useId();
@@ -99,7 +103,7 @@ export function DistributionChart<K extends string>({ caption, testId, buckets, 
               const barY = stacked ? y + 24 : y + (rowH - barH) / 2;
               const end = xFor(b.count);
               const active = activeKey === b.key;
-              const name = `${b.label}: ${plural(b.count)}, ${b.percent} percent. ${active ? 'Filter active. Activate to clear the filter.' : 'Activate to filter the queue.'}`;
+              const name = `${b.label}: ${plural(b.count, noun)}, ${b.percent} percent. ${active ? 'Filter active. Activate to clear the filter.' : actionHint}`;
               const labelY = stacked ? y + 15 : y + rowH / 2 + 5;
               const iconX = stacked ? 8 : labelW - 18;
               return (

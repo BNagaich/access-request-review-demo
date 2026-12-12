@@ -28,11 +28,36 @@ const T = (s: AppState, id: string) => s.tickets[id];
 const pendingApproval = (s: AppState, id: string) => T(s, id).approvals.find((a) => a.status === 'pending')!.id;
 
 describe('initial state', () => {
-  it('seeds one open ticket per scenario', () => {
+  it('seeds one open ticket per scenario plus a replayed history', () => {
     const s = fresh();
-    expect(s.order).toHaveLength(SCENARIOS.length);
-    expect(Object.values(s.tickets).every((t) => t.state === 'open')).toBe(true);
-    expect(s.log.length).toBeGreaterThan(SCENARIOS.length);
+    expect(s.order).toHaveLength(SCENARIOS.length + 12);
+    for (const sc of SCENARIOS) expect(s.tickets[sc.seedTicketId].state).toBe('open');
+    expect(s.order[0]).toBe('REQ-1030');
+  });
+  it('history tickets reach their expected outcomes with close reasons and timestamps', () => {
+    const s = fresh();
+    const pick = (id: string) => [s.tickets[id].state, s.tickets[id].closeReason ?? null];
+    expect(pick('REQ-1030')).toEqual(['closed_complete', null]);
+    expect(pick('REQ-1031')).toEqual(['closed_incomplete', 'manager_mismatch']);
+    expect(pick('REQ-1032')).toEqual(['closed_incomplete', 'manager_no_account']);
+    expect(pick('REQ-1033')).toEqual(['closed_complete', null]);
+    expect(pick('REQ-1034')).toEqual(['closed_incomplete', 'department_mismatch']);
+    expect(pick('REQ-1035')).toEqual(['closed_incomplete', 'rejected_by_client_team']);
+    expect(pick('REQ-1036')).toEqual(['awaiting_approval', null]);
+    expect(pick('REQ-1037')).toEqual(['awaiting_approval', null]);
+    expect(pick('REQ-1038')).toEqual(['closed_complete', null]);
+    expect(pick('REQ-1039')).toEqual(['closed_complete', null]);
+    expect(pick('REQ-1040')).toEqual(['closed_incomplete', 'no_hr_record']);
+    expect(pick('REQ-1041')).toEqual(['identity_check', null]);
+    for (const t of Object.values(s.tickets)) {
+      expect(t.updatedAt >= t.createdAt).toBe(true);
+      if (t.closedAt) expect(t.closedAt).toBe(t.updatedAt);
+    }
+    expect(s.tickets['REQ-1038'].granted?.roles).toEqual(['HM_REQUESTER', 'HM_INVOICE_VIEWER']);
+  });
+  it('history log is chronological', () => {
+    const at = fresh().log.map((l) => l.at);
+    expect(at).toEqual([...at].sort());
   });
   it('CREATE_TICKET makes a fresh ticket with the next number', () => {
     const s = run(fresh(), [{ type: 'CREATE_TICKET', scenarioId: 'new-access-pass' }]);
@@ -282,7 +307,7 @@ describe('pause switch', () => {
   it('RESET restores the seed and unpauses', () => {
     const s = run(fresh(), [{ type: 'TOGGLE_PAUSE' }, { type: 'RESET' }]);
     expect(s.paused).toBe(false);
-    expect(s.order).toHaveLength(SCENARIOS.length);
+    expect(s.order).toHaveLength(SCENARIOS.length + 12);
   });
 });
 

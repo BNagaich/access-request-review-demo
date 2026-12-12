@@ -1,60 +1,81 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
-import { DistributionChart } from '../components/DistributionChart';
 import { StatusPill } from '../components/Status';
 import { formatAge } from '../components/format';
 import { usePageTitle } from '../components/usePageTitle';
-import { STAGES, currentStage, isClosed } from '../rules/process';
+import { CLOSE_REASONS, type CloseReason } from '../rules/closeReasons';
+import { STAGES, currentStage } from '../rules/process';
 import { effectiveType } from '../rules/rules';
 import { REQUEST_LABELS, REQUEST_TYPES, type RequestType } from '../rules/types';
-import { computeDistribution } from '../state/distribution';
+import { matchesFilter, nextTicketToWork, queueLink, queueSummary, type QueueFilter } from '../state/metrics';
 import { QUEUE_STATUSES, queueStatus, type QueueStatus } from '../state/machine';
 import { useAnnounce, usePicker, useStore } from '../state/store';
 
 const STATUSES = QUEUE_STATUSES;
 type SortKey = 'age' | 'id';
 
+function readFilter(p: URLSearchParams): QueueFilter {
+  const status = p.get('status') as QueueStatus | null;
+  const type = p.get('type') as RequestType | null;
+  const reason = p.get('reason') as CloseReason | null;
+  return {
+    status: status && (STATUSES as readonly string[]).includes(status) ? status : '',
+    type: type && REQUEST_TYPES.includes(type) ? type : '',
+    reason: reason && CLOSE_REASONS.some((r) => r.key === reason) ? reason : '',
+  };
+}
+
+export function describeFilter(f: QueueFilter): string {
+  return [f.status, f.type ? REQUEST_LABELS[f.type] : '', f.reason ? CLOSE_REASONS.find((r) => r.key === f.reason)!.label.toLowerCase() : '']
+    .filter(Boolean)
+    .join(', ');
+}
+
 export function QueueScreen() {
   usePageTitle('Queue');
   const { state } = useStore();
   const picker = usePicker();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<QueueStatus | ''>('');
-  const [type, setType] = useState<RequestType | ''>('');
+  const [params, setParams] = useSearchParams();
+  const filter = useMemo(() => readFilter(params), [params]);
+  const { status, type, reason } = filter;
   const [sort, setSort] = useState<{ key: SortKey; dir: 'ascending' | 'descending' }>({ key: 'age', dir: 'descending' });
 
   const tickets = useMemo(() => state.order.map((id) => state.tickets[id]), [state]);
-  const dist = useMemo(() => computeDistribution(tickets), [tickets]);
   const announce = useAnnounce();
-  const matching = (st: QueueStatus | '', ty: RequestType | '') =>
-    tickets.filter((t) => (!st || queueStatus(t) === st) && (!ty || effectiveType(t) === ty)).length;
-  const describe = (st: QueueStatus | '', ty: RequestType | '') =>
-    [st, ty ? REQUEST_LABELS[ty] : ''].filter(Boolean).join(' and ');
   const focusTickets = () => window.setTimeout(() => document.getElementById('tickets-h')?.focus(), 0);
-  const applyFilter = (st: QueueStatus | '', ty: RequestType | '') => {
-    setStatus(st);
-    setType(ty);
-    const n = matching(st, ty);
-    announce(st || ty ? `Queue filtered to ${describe(st, ty)}, ${n} ticket${n === 1 ? '' : 's'}.` : `Filter cleared. Showing all ${n} tickets.`);
+  const count = (f: QueueFilter) => tickets.filter((t) => matchesFilter(t, f)).length;
+  const announceFilter = (f: QueueFilter) => {
+    const n = count(f);
+    announce(f.status || f.type || f.reason ? `Queue filtered to ${describeFilter(f)}, ${n} ticket${n === 1 ? '' : 's'}.` : `Filter cleared. Showing all ${n} tickets.`);
+  };
+  const applyFilter = (f: QueueFilter) => {
+    const q = queueLink(f).split('?')[1] ?? '';
+    setParams(new URLSearchParams(q), { replace: true });
+    announceFilter(f);
   };
 
+  // Arriving with a filter (from the Dashboard): announce it once.
+  const announced = useRef(false);
+  useEffect(() => {
+    if (!announced.current && (status || type || reason)) announceFilter(filter);
+    announced.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const rows = useMemo(() => {
-    const filtered = tickets.filter((t) => (!status || queueStatus(t) === status) && (!type || effectiveType(t) === type));
-    const sorted = [...filtered].sort((a, b) => {
+    const filtered = tickets.filter((t) => matchesFilter(t, filter));
+    return [...filtered].sort((a, b) => {
       // "age descending" = oldest first
       const cmp = sort.key === 'age' ? a.createdAt.localeCompare(b.createdAt) : a.id.localeCompare(b.id, undefined, { numeric: true });
       const asc = sort.key === 'age' ? sort.dir === 'descending' : sort.dir === 'ascending';
       return asc ? cmp : -cmp;
     });
-    return sorted;
-  }, [tickets, status, type, sort]);
+  }, [tickets, filter, sort]);
 
-  const nextTicket = useMemo(
-    () => [...tickets].filter((t) => !isClosed(t) && t.state !== 'awaiting_approval').sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0],
-    [tickets],
-  );
+  const nextTicket = useMemo(() => nextTicketToWork(tickets), [tickets]);
 
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 'ascending' ? 'descending' : 'ascending' } : { key, dir: key === 'age' ? 'descending' : 'ascending' }));
@@ -84,51 +105,16 @@ export function QueueScreen() {
         )}
       </div>
 
-      <section className="card dist-panel" aria-labelledby="dist-h" data-testid="distribution">
-        <div className="panel-title">
-          <h2 id="dist-h">Ticket distribution</h2>
-          <span className="dist-total" data-testid="dist-total">
-            {dist.total} ticket{dist.total === 1 ? '' : 's'}
-          </span>
-        </div>
-        {dist.total === 0 ? (
-          <EmptyState icon="list" title="No tickets to chart">
-            <p>The distribution appears as soon as the queue has tickets.</p>
-          </EmptyState>
-        ) : (
-          <>
-            <p className="small muted">Select a bar to filter the queue table; select it again to clear the filter. Updates live as tickets move.</p>
-            <div className="dist-grid-2">
-              <DistributionChart
-                caption="By status (workflow order)"
-                dimension="Status"
-                testId="chart-status"
-                buckets={dist.byStatus}
-                activeKey={status}
-                onToggle={(k) => applyFilter(status === k ? '' : k, type)}
-                marker={(k) =>
-                  k === 'Waiting on client team' ? { tone: 'attention', icon: 'clock' } : k === 'Closed incomplete' ? { tone: 'warning', icon: 'x' } : undefined
-                }
-              />
-              <DistributionChart
-                caption="By request type (largest first)"
-                dimension="Request type"
-                testId="chart-type"
-                buckets={dist.byType}
-                activeKey={type}
-                onToggle={(k) => applyFilter(status, type === k ? '' : k)}
-              />
-            </div>
-          </>
-        )}
-      </section>
+      <p className="queue-summary" data-testid="queue-summary">
+        <strong>{queueSummary(tickets)}</strong> · <Link to="/">See charts on the Dashboard</Link>
+      </p>
 
       <section aria-labelledby="tickets-h">
         <h2 id="tickets-h" tabIndex={-1}>Tickets</h2>
         <div className="filters">
           <div className="field">
             <label htmlFor="f-status">Status</label>
-            <select id="f-status" value={status} onChange={(e) => applyFilter(e.target.value as QueueStatus | '', type)} data-testid="filter-status">
+            <select id="f-status" value={status} onChange={(e) => applyFilter({ ...filter, status: e.target.value as QueueStatus | '' })} data-testid="filter-status">
               <option value="">All statuses</option>
               {STATUSES.map((s) => (
                 <option key={s}>{s}</option>
@@ -137,7 +123,7 @@ export function QueueScreen() {
           </div>
           <div className="field">
             <label htmlFor="f-type">Request type</label>
-            <select id="f-type" value={type} onChange={(e) => applyFilter(status, e.target.value as RequestType | '')} data-testid="filter-type">
+            <select id="f-type" value={type} onChange={(e) => applyFilter({ ...filter, type: e.target.value as RequestType | '' })} data-testid="filter-type">
               <option value="">All types</option>
               {REQUEST_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -151,11 +137,11 @@ export function QueueScreen() {
           </p>
         </div>
 
-        {(status || type) && (
+        {(status || type || reason) && (
           <ul className="chips" aria-label="Active filters" data-testid="filter-chips">
             {status && (
               <li>
-                <button type="button" className="chip" onClick={() => { applyFilter('', type); focusTickets(); }} aria-label={`Remove filter: status ${status}`} data-testid="chip-status">
+                <button type="button" className="chip" onClick={() => { applyFilter({ ...filter, status: '' }); focusTickets(); }} aria-label={`Remove filter: status ${status}`} data-testid="chip-status">
                   Status: {status}
                   <Icon name="x" />
                 </button>
@@ -163,8 +149,16 @@ export function QueueScreen() {
             )}
             {type && (
               <li>
-                <button type="button" className="chip" onClick={() => { applyFilter(status, ''); focusTickets(); }} aria-label={`Remove filter: request type ${REQUEST_LABELS[type]}`} data-testid="chip-type">
+                <button type="button" className="chip" onClick={() => { applyFilter({ ...filter, type: '' }); focusTickets(); }} aria-label={`Remove filter: request type ${REQUEST_LABELS[type]}`} data-testid="chip-type">
                   Type: {REQUEST_LABELS[type]}
+                  <Icon name="x" />
+                </button>
+              </li>
+            )}
+            {reason && (
+              <li>
+                <button type="button" className="chip" onClick={() => { applyFilter({ ...filter, reason: '' }); focusTickets(); }} aria-label={`Remove filter: closed because ${CLOSE_REASONS.find((r) => r.key === reason)!.label}`} data-testid="chip-reason">
+                  Reason: {CLOSE_REASONS.find((r) => r.key === reason)!.label}
                   <Icon name="x" />
                 </button>
               </li>

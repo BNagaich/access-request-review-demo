@@ -44,7 +44,9 @@ export const HR_RECORDS: HrRecord[] = [
   de({ employeeId: 'E1024', legalFirstName: 'Jonas', lastName: 'Weidmann', email: 'jonas.weidmann@example.com', title: 'Director', department: 'Operations', chartOfAccounts: 'COA-HM2010-4200', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
   ph({ employeeId: 'E1025', legalFirstName: 'Andrea', lastName: 'Villanueva', email: 'andrea.villanueva@example.com', title: 'Coordinator', department: 'Operations', chartOfAccounts: 'COA-HM3020-7400', managerName: 'Kenji Morrow', managerEmail: 'kenji.morrow@example.com' }),
   mx({ employeeId: 'E1026', legalFirstName: 'Diego', lastName: 'Ferraz', email: 'diego.ferraz@example.com', title: 'Manager', department: 'Operations', chartOfAccounts: 'COA-HM4010-5300', managerName: 'Marco Ilunga', managerEmail: 'marco.ilunga@example.com' }),
-  us({ employeeId: 'E1027', legalFirstName: 'Hannah', lastName: 'Okonkwo-Reyes', email: 'hannah.okonkwo-reyes@example.com', title: 'Analyst', department: 'Operations', chartOfAccounts: 'COA-HM1010-2200', managerName: 'Dana Whitlock', managerEmail: 'dana.whitlock@example.com' }),
+  us({ employeeId: 'E1027', legalFirstName: 'Hannah', lastName: 'Okonkwo-Reyes', email: 'hannah.okonkwo-reyes@example.com', title: 'Analyst', department: 'Operations', chartOfAccounts: 'COA-HM1010-2200', managerName: 'Paula Ines', managerEmail: 'paula.ines@example.com' }),
+  ca({ employeeId: 'E1030', legalFirstName: 'Lucas', lastName: 'Moreau', email: 'lucas.moreau@example.com', title: 'Analyst', department: 'Finance', chartOfAccounts: 'COA-HM1020-2100', managerName: 'Dana Whitlock', managerEmail: 'dana.whitlock@example.com' }),
+  de({ employeeId: 'E1031', legalFirstName: 'Sofia', lastName: 'Brandt', email: 'sofia.brandt@example.com', title: 'Analyst', department: 'Finance', chartOfAccounts: 'COA-HM2010-4100', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
   uk({ employeeId: 'E1028', legalFirstName: 'Tobias', lastName: 'Lindgren', email: 'tobias.lindgren@example.com', title: 'Senior Analyst', department: 'Finance', chartOfAccounts: 'COA-HM2020-4100', managerName: 'Rosa Kettering', managerEmail: 'rosa.kettering@example.com' }),
   my({ employeeId: 'E1029', legalFirstName: 'Wei Jie', lastName: 'Tan', email: 'weijie.tan@example.com', title: 'Senior Manager', department: 'Operations', chartOfAccounts: 'COA-HM3010-7400', managerName: 'Kenji Morrow', managerEmail: 'kenji.morrow@example.com' }),
 
@@ -54,6 +56,8 @@ export const HR_RECORDS: HrRecord[] = [
   my({ employeeId: 'E9003', legalFirstName: 'Kenji', lastName: 'Morrow', email: 'kenji.morrow@example.com', title: 'Director', department: 'Finance', chartOfAccounts: 'COA-HM3010-7100', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
   mx({ employeeId: 'E9004', legalFirstName: 'Marco', lastName: 'Ilunga', email: 'marco.ilunga@example.com', title: 'Director', department: 'Finance', chartOfAccounts: 'COA-HM4010-5200', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
   de({ employeeId: 'E9005', legalFirstName: 'Viktor', lastName: 'Brandl', email: 'viktor.brandl@example.com', title: 'Manager', department: 'Marketing', chartOfAccounts: 'COA-HM2010-4300', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
+  // Paula Ines has no procurement account (historical ticket REQ-1032).
+  us({ employeeId: 'E9007', legalFirstName: 'Paula', lastName: 'Ines', email: 'paula.ines@example.com', title: 'Director', department: 'Operations', chartOfAccounts: 'COA-HM1010-2200', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
   de({ employeeId: 'E9006', legalFirstName: 'Annika', lastName: 'Strand', email: 'annika.strand@example.com', title: 'Director', department: 'Operations', chartOfAccounts: 'COA-HM2010-4200', managerName: 'Annika Strand', managerEmail: 'annika.strand@example.com' }),
 ];
 

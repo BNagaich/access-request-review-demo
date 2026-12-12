@@ -32,14 +32,16 @@ test.describe('Accessibility (axe) and console', () => {
     });
   }
 
-  test('queue with distribution chart, an active filter and both table views', async ({ page }) => {
-    await page.goto('/#/queue');
+  test('dashboard charts, table views and queue chips', async ({ page }) => {
+    await page.goto('/#/');
     await expect(page.getByTestId('chart-status')).toBeVisible();
-    await axe(page, 'chart visible');
-    await page.getByTestId('bar-Unassigned').click();
+    await axe(page, 'dashboard charts visible');
     await page.getByTestId('chart-status-table-toggle').click();
     await page.getByTestId('chart-type-table-toggle').click();
-    await axe(page, 'chart filtered with table views open');
+    await page.getByTestId('chart-reasons-table-toggle').click();
+    await axe(page, 'dashboard with table views open');
+    await page.goto('/#/queue?status=Unassigned&type=new_access');
+    await axe(page, 'queue with filter chips');
     await page.setViewportSize({ width: 320, height: 800 });
     await axe(page, 'chart at 320px');
   });

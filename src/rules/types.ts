@@ -139,6 +139,16 @@ export interface Ticket {
   approvals: ApprovalItem[];
   /** Scenario this ticket was created from, used by the guide panel. */
   scenarioId?: string;
+  /** Last change to the ticket. */
+  updatedAt: string;
+  /** Set when the ticket reaches a closed state. */
+  closedAt?: string;
+  /** Why it closed incomplete (see src/rules/closeReasons.ts). */
+  closeReason?: import('./closeReasons').CloseReason;
+  /** What was granted when it closed complete (from the account preview). */
+  granted?: { roles: string[]; groups: string[]; approvalLimit?: number };
+  /** Record migrated from an older system; not produced by this app's reducer. */
+  imported?: boolean;
 }
 
 export type DecisionStatus =

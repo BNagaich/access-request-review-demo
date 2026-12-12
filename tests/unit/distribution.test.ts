@@ -60,9 +60,9 @@ describe('computeDistribution', () => {
     const { buildInitialState } = await import('../../src/state/seed');
     const s = buildInitialState(new Date('2026-01-01T00:00:00Z'));
     const d = computeDistribution(Object.values(s.tickets));
-    expect(d.total).toBe(12);
-    expect(d.byStatus[0]).toMatchObject({ key: 'Unassigned', count: 12, percent: 100 });
-    expect(d.byType[0]).toMatchObject({ key: 'new_access', count: 8 });
+    expect(d.total).toBe(24);
+    expect(d.byStatus.map((b) => b.count)).toEqual([12, 1, 2, 4, 5]);
+    expect(d.byType[0]).toMatchObject({ key: 'new_access', count: 16 });
   });
 });
 

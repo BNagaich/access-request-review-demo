@@ -70,6 +70,6 @@ test.describe('Keyboard only', () => {
     await keyActivate(page, 'close-complete');
     await keyActivate(page, 'confirm-close-complete-btn');
     await expectStatus(page, 'Closed complete');
-    await expectLog(page, id, ['H1 APR-1 approved', 'Closed as complete']);
+    await expectLog(page, id, [/H1 APR-\d+ approved/, 'Closed as complete']);
   });
 });

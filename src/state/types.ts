@@ -33,6 +33,8 @@ type At = { at: string };
 
 export type Action =
   | ({ type: 'CREATE_TICKET'; scenarioId: string } & At)
+  /** Seed-time only: add a ticket exactly as given (used to build the demo's history). */
+  | ({ type: 'IMPORT_TICKET'; ticket: Ticket; note: string } & At)
   | ({ type: 'CORRECT_TYPE'; ticketId: string; requestType: RequestType } & At)
   | ({ type: 'ADVANCE'; ticketId: string } & At)
   | ({ type: 'CLOSE_INCOMPLETE'; ticketId: string } & At)

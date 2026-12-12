@@ -99,7 +99,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expect(page.getByTestId('next-stage')).toHaveAttribute('aria-disabled', 'true');
     await page.getByTestId('request-approval').click();
     await expectStage(page, 'Approvals');
-    await expect(page.getByTestId('approvals-count')).toContainText('1');
+    await expect(page.getByTestId('approvals-count')).toContainText('3');
     await expectStatus(page, 'Waiting on client team');
     await decideApproval(page, 'approve');
     await expectStage(page, 'Account setup');
@@ -107,7 +107,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await next(page, 'Finish');
     await finishComplete(page, { groupAdd: 'client-team' });
     await expectComments(page, [`${id} — new access`, /client team to add/, 'Access set up']);
-    await expectLog(page, id, ['Sent for client team approval (H1', 'H1 APR-1 approved', 'Closed as complete']);
+    await expectLog(page, id, ['Sent for client team approval (H1', /H1 APR-\d+ approved/, 'Closed as complete']);
   });
 
   test('7b. Extra role request — rejected', async ({ page }) => {
@@ -119,7 +119,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expectStatus(page, 'Closed incomplete');
     await expect(page.getByTestId('guide-body')).toContainText('You chose to reject');
     await expectComments(page, [`${id} — new access`, /did not approve/]);
-    await expectLog(page, id, ['H1 APR-1 rejected', 'Closed as incomplete after H1 rejection']);
+    await expectLog(page, id, [/H1 APR-\d+ rejected/, 'Closed as incomplete after H1 rejection']);
   });
 
   test('8. Reactivation', async ({ page }) => {
@@ -170,7 +170,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await next(page, 'Finish');
     await finishComplete(page);
     await expectComments(page, [/Access necessity/, `${id} — update access`, 'Billing group added']);
-    await expectLog(page, id, ['H3 Access necessity recorded', 'Sent for client team approval (H2', 'H2 APR-1 approved', 'Closed as complete']);
+    await expectLog(page, id, ['H3 Access necessity recorded', 'Sent for client team approval (H2', /H2 APR-\d+ approved/, 'Closed as complete']);
   });
 
   test('10b. Billing group for another company — rejected', async ({ page }) => {
@@ -182,7 +182,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await decideApproval(page, 'reject');
     await expectStatus(page, 'Closed incomplete');
     await expectComments(page, [/Access necessity/, `${id} — update access`, /Malaysian entity employee/]);
-    await expectLog(page, id, ['H2 APR-1 rejected', 'Closed as incomplete after H2 rejection']);
+    await expectLog(page, id, [/H2 APR-\d+ rejected/, 'Closed as incomplete after H2 rejection']);
   });
 
   test('11. Mirror-user request', async ({ page }) => {
@@ -197,7 +197,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await next(page, 'Finish');
     await finishComplete(page, { groupAdd: 'supervisor' });
     await expectComments(page, [`${id} — new access`, /SSO dashboard group/, 'Access set up']);
-    await expectLog(page, id, ['Sent for client team approval (H4', 'H4 APR-1 approved', 'Closed as complete']);
+    await expectLog(page, id, ['Sent for client team approval (H4', /H4 APR-\d+ approved/, 'Closed as complete']);
   });
 
   test('12. Department problem found during setup', async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await next(page, 'Finish');
     await finishComplete(page, { groupAdd: 'client-team' });
     await expectComments(page, [`${id} — new access`, /client team to add/, 'Access set up']);
-    await expectLog(page, id, ['Client team notified (H5', 'H5 APR-1 approved', 'R10 Content group', 'Closed as complete']);
+    await expectLog(page, id, ['Client team notified (H5', /H5 APR-\d+ approved/, 'R10 Content group', 'Closed as complete']);
   });
 });
 
@@ -225,13 +225,13 @@ test.describe('App-level behaviour', () => {
     await expect(page).toHaveTitle('Dashboard · The Doorman');
     await page.getByTestId('nav-queue').click();
     await expect(page).toHaveTitle('Queue · The Doorman');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(12);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(24);
   });
 
   test('work next ticket opens the oldest open ticket', async ({ page }) => {
     await page.goto('/#/queue');
     await page.getByTestId('work-next').click();
-    await expect(page.getByTestId('ticket-heading')).toContainText('REQ-1042');
+    await expect(page.getByTestId('ticket-heading')).toContainText('REQ-1041');
   });
 
   test('queue filters and summary counts update', async ({ page }) => {
@@ -239,9 +239,10 @@ test.describe('App-level behaviour', () => {
     await next(page, 'Identity checks');
     await closeIncomplete(page);
     await page.goto('/#/queue');
-    await expect(page.getByTestId('bar-Closed incomplete')).toHaveAttribute('data-count', '1');
     await page.getByTestId('filter-status').selectOption('Closed incomplete');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(1);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(6);
+    await expect(page.getByTestId('chip-status')).toHaveText(/Closed incomplete/);
+    await expect(page).toHaveURL(/status=Closed\+incomplete/);
   });
 
   test('pause processing disables actions with a reason and is logged', async ({ page }) => {
@@ -269,7 +270,7 @@ test.describe('App-level behaviour', () => {
     await page.getByTestId('reset-demo').click();
     await page.getByTestId('confirm-reset').click();
     await page.goto('/#/queue');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(12);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(24);
   });
 
   test('closed tickets are read-only and completed stages can be revisited', async ({ page }) => {

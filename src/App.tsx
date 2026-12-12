@@ -25,6 +25,7 @@ export function App() {
                 <Route path="/approvals/:approvalId" element={<ApprovalDetailScreen />} />
                 <Route path="/log" element={<ActivityLogScreen />} />
                 <Route path="/reference" element={<RulesScreen />} />
+                <Route path="/reference/:tab" element={<RulesScreen />} />
                 <Route path="/rules" element={<RulesRedirect />} />
                 <Route path="/assistant" element={<AssistantScreen />} />
                 <Route path="*" element={<NotFoundScreen />} />
