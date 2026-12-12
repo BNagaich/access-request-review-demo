@@ -1,13 +1,13 @@
 // Guards enforced by the reducer (not just the UI). Each returns an error message or null.
 import { approvalFor, F1, needsDashboardGroup } from './rules';
-import { APPROVAL_LIMITS, ROLE_TABLE, UNKNOWN_TITLE_LIMIT } from './tables';
+import { UNKNOWN_TITLE_LIMIT, approvalLimitRow } from './data/approvalLimits';
+import { STANDARD_ROLES } from './data/roles';
 import type { AccountPreview } from './process';
-import type { Ticket } from './types';
+import type { Region, Ticket } from './types';
 
 /** No role outside the standard set unless an approved H1 item exists. */
-export function checkRoleGrant(ticket: Ticket, company: string, roles: string[], existingRoles: string[] = []): string | null {
-  const standard = ROLE_TABLE[company]?.standardRole;
-  const extra = roles.filter((r) => r !== standard && !existingRoles.includes(r));
+export function checkRoleGrant(ticket: Ticket, roles: string[], existingRoles: string[] = []): string | null {
+  const extra = roles.filter((r) => !STANDARD_ROLES.includes(r) && !existingRoles.includes(r));
   if (!extra.length) return null;
   if (approvalFor(ticket, 'H1')?.status === 'approved' && extra.every((r) => ticket.requestedExtraRoles.includes(r))) return null;
   return `Guard: ${extra.join(', ')} is outside the standard role set and has no approved H1 item.`;
@@ -22,19 +22,19 @@ export function checkGroupAdd(ticket: Ticket, groups: string[], defaultGroups: s
 }
 
 /** Approval limit can never exceed the table value for the title. */
-export function checkApprovalLimit(title: string, limit: number): string | null {
-  const max = APPROVAL_LIMITS[title] ?? UNKNOWN_TITLE_LIMIT;
-  return limit > max ? `Guard: approval limit ${limit} exceeds the table value ${max} for "${title}".` : null;
+export function checkApprovalLimit(region: Region, title: string, limit: number): string | null {
+  const max = approvalLimitRow(region, title)?.limit ?? UNKNOWN_TITLE_LIMIT;
+  return limit > max ? `Guard: approval limit ${limit} exceeds the table value ${max} for ${region} "${title}".` : null;
 }
 
 /** Validate the record that would be written before leaving Account setup. */
 export function checkAccountPreview(ticket: Ticket, preview: AccountPreview | undefined, existingRoles: string[] = []): string | null {
   if (!preview) return null;
-  const { roles, groups, defaultGroups, approvalLimit, title, company } = preview.data;
+  const { roles, groups, defaultGroups, approvalLimit, title, region } = preview.data;
   return (
-    checkRoleGrant(ticket, company, roles, existingRoles) ??
+    checkRoleGrant(ticket, roles, existingRoles) ??
     checkGroupAdd(ticket, groups, defaultGroups) ??
-    (title !== undefined && approvalLimit !== undefined ? checkApprovalLimit(title, approvalLimit) : null)
+    (title !== undefined && approvalLimit !== undefined ? checkApprovalLimit(region, title, approvalLimit) : null)
   );
 }
 

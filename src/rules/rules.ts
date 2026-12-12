@@ -1,15 +1,15 @@
 // Every rule from the specification as a pure function:
 //   (ticket, hrRecord, procurementDirectory) => { result, reason, inputs, outputs? }
 // The UI never re-implements any of this logic.
-import {
-  APPROVAL_LIMITS,
-  CONTENT_GROUPS,
-  COUNTRY_GROUPS,
-  GENERIC_DEFAULT_ROLE,
-  REGION_DEFAULTS,
-  ROLE_TABLE,
-  UNKNOWN_TITLE_LIMIT,
-} from './tables';
+import { UNKNOWN_TITLE_LIMIT, approvalLimitRow } from './data/approvalLimits';
+import { CLIENT_NAME, DEFAULT_LICENSE, entityByName } from './data/entities';
+import { contentGroupFor, countryGroupFor, newGroupId } from './data/groups';
+import { GENERIC_DEFAULT_ROLE, STANDARD_ROLES } from './data/roles';
+
+
+export function formatMoney(n: number, currency: string | null | undefined): string {
+  return `${n.toLocaleString('en-US')}${currency ? ` ${currency}` : ''}`;
+}
 import {
   REQUEST_LABELS,
   type ApprovalKind,
@@ -182,54 +182,67 @@ export const R6: RuleFn = (_ticket, hr) => {
 };
 
 export const R7: RuleFn = (_ticket, hr) => {
-  const inputs = { 'HR title': hr?.title ?? null };
+  const inputs = { Region: hr?.region ?? null, 'HR title': hr?.title ?? null };
   if (!hr) return { result: 'blocked', reason: 'Blocked: no HR record.', inputs };
-  const limit = APPROVAL_LIMITS[hr.title];
-  if (limit === undefined) {
+  const row = approvalLimitRow(hr.region, hr.title);
+  if (!row) {
     return {
       result: 'pass',
-      reason: `Title "${hr.title}" is not in the approval-limit table, so the lowest limit (${UNKNOWN_TITLE_LIMIT}) applies.`,
+      reason: `Title "${hr.title}" is not in the ${hr.region} approval-limit table, so the lowest limit (${UNKNOWN_TITLE_LIMIT}) applies.`,
       inputs,
-      outputs: { approvalLimit: UNKNOWN_TITLE_LIMIT },
+      outputs: { approvalLimit: UNKNOWN_TITLE_LIMIT, currency: null },
+      refs: [{ table: 'approval-limits', label: 'Approval limits (title not listed)' }],
     };
   }
-  return { result: 'pass', reason: `${hr.title} → approval limit ${limit.toLocaleString('en-US')}.`, inputs, outputs: { approvalLimit: limit } };
+  return {
+    result: 'pass',
+    reason: `${hr.title} in ${hr.region} → approval limit ${formatMoney(row.limit, row.currency)}.`,
+    inputs,
+    outputs: { approvalLimit: row.limit, currency: row.currency },
+    refs: [{ table: 'approval-limits', rowId: row.id, label: `Approval limits: ${hr.region} ${hr.title}` }],
+  };
 };
 
 export const R8: RuleFn = (ticket, hr) => {
   const company = hr?.company ?? ticket.company;
-  const entry = ROLE_TABLE[company];
-  const inputs = { Company: company };
-  if (!entry) return { result: 'blocked', reason: `Blocked: ${company} is not in the role table.`, inputs };
+  const entity = entityByName(company);
+  const inputs = { Entity: company };
+  if (!entity) return { result: 'blocked', reason: `Blocked: ${company} is not a ${CLIENT_NAME} entity.`, inputs };
   return {
     result: 'pass',
-    reason: `Grant ${entry.standardRole}; remove ${GENERIC_DEFAULT_ROLE}.`,
+    reason: `Grant ${STANDARD_ROLES.join(', ')}; remove ${GENERIC_DEFAULT_ROLE}.`,
     inputs,
-    outputs: { grant: [entry.standardRole], remove: [GENERIC_DEFAULT_ROLE] },
+    outputs: { grant: [...STANDARD_ROLES], remove: [GENERIC_DEFAULT_ROLE] },
+    refs: [
+      ...STANDARD_ROLES.map((id) => ({ table: 'roles' as const, rowId: id, label: `Roles: ${id}` })),
+      { table: 'roles', rowId: GENERIC_DEFAULT_ROLE, label: `Roles: ${GENERIC_DEFAULT_ROLE}` },
+    ],
   };
 };
 
 export const R9: RuleFn = (_ticket, hr) => {
-  const inputs = { Region: hr?.region ?? null, 'Chart of accounts': hr?.chartOfAccounts ?? null };
+  const inputs = { Entity: hr?.company ?? null, 'Chart of accounts': hr?.chartOfAccounts ?? null };
   if (!hr) return { result: 'blocked', reason: 'Blocked: no HR record.', inputs };
-  const d = REGION_DEFAULTS[hr.region];
+  const entity = entityByName(hr.company);
   return {
     result: 'pass',
-    reason: `${d.license} license only; access restricted to ${hr.chartOfAccounts}.`,
+    reason: `${DEFAULT_LICENSE} license only; access restricted to ${hr.chartOfAccounts}.`,
     inputs,
-    outputs: { license: d.license, accessRestriction: hr.chartOfAccounts },
+    outputs: { license: DEFAULT_LICENSE, accessRestriction: hr.chartOfAccounts },
+    refs: entity ? [{ table: 'companies', rowId: entity.code, label: `Companies: ${entity.name}` }] : undefined,
   };
 };
 
 /** The department-or-group problem R10 can surface (feeds H5). */
 export function departmentProblem(ticket: Ticket, hr: HrRecord | undefined): string | undefined {
   if (!hr) return undefined;
-  const method = REGION_DEFAULTS[hr.region].scopeMethod;
-  if (method === 'content_group_by_department' && !CONTENT_GROUPS[hr.company]?.[hr.department]) {
-    return `Department "${hr.department}" has no content group in ${hr.company}.`;
+  const entity = entityByName(hr.company);
+  if (!entity) return `${hr.company} is not a ${CLIENT_NAME} entity.`;
+  if (entity.scopeMethod === 'content_group_by_department' && !contentGroupFor(entity.code, hr.department)) {
+    return `Department "${hr.department}" has no content group in ${entity.name}.`;
   }
-  if (method === 'country_group' && !COUNTRY_GROUPS[hr.company]?.[hr.country]) {
-    return `${hr.country} has no billing security group in ${hr.company}.`;
+  if (entity.scopeMethod === 'country_group' && !countryGroupFor(entity.code, hr.country)) {
+    return `${hr.country} has no billing security group in ${entity.name}.`;
   }
   void ticket;
   return undefined;
@@ -238,36 +251,50 @@ export function departmentProblem(ticket: Ticket, hr: HrRecord | undefined): str
 export const R10: RuleFn = (ticket, hr) => {
   const inputs = {
     Region: hr?.region ?? null,
-    Company: hr?.company ?? null,
+    Entity: hr?.company ?? null,
     Department: hr?.department ?? null,
     Country: hr?.country ?? null,
   };
   if (!hr) return { result: 'blocked', reason: 'Blocked: no HR record.', inputs };
-  const method = REGION_DEFAULTS[hr.region].scopeMethod;
+  const entity = entityByName(hr.company);
+  const entityRef = entity ? [{ table: 'companies' as const, rowId: entity.code, label: `Companies: ${entity.name}` }] : [];
   const problem = departmentProblem(ticket, hr);
-  if (problem) {
+  if (problem || !entity) {
     const h5 = approvalFor(ticket, 'H5');
-    if (h5?.status === 'approved') {
-      const prefix = method === 'country_group' ? 'BSG' : 'CG';
-      const group = `${prefix}-${hr.company.slice(0, 3).toUpperCase()}-${(method === 'country_group' ? hr.country : hr.department).toUpperCase().replace(/\s+/g, '-')}`;
-      return { result: 'pass', reason: `Client team set it up: ${group}.`, inputs, outputs: { groups: [group], scope: group } };
+    if (h5?.status === 'approved' && entity) {
+      const kind = entity.scopeMethod === 'country_group' ? 'billing' : 'content';
+      const group = newGroupId(kind, entity.code, kind === 'billing' ? hr.country : hr.department);
+      return { result: 'pass', reason: `Client team set it up: ${group}.`, inputs, outputs: { groups: [group], scope: group }, refs: entityRef };
     }
-    if (h5?.status === 'pending') return { result: 'waiting', reason: `${problem} Waiting on the client team.`, inputs };
-    return { result: 'needs_action', reason: `${problem} The client team must fix this (H5).`, inputs };
+    if (h5?.status === 'pending') return { result: 'waiting', reason: `${problem} Waiting on the client team.`, inputs, refs: entityRef };
+    return { result: 'needs_action', reason: `${problem} The client team must fix this (H5).`, inputs, refs: entityRef };
   }
-  if (method === 'content_group_by_department') {
-    const g = CONTENT_GROUPS[hr.company][hr.department];
-    return { result: 'pass', reason: `EMEA: content group ${g} for ${hr.department}.`, inputs, outputs: { groups: [g], scope: g } };
+  if (entity.scopeMethod === 'content_group_by_department') {
+    const g = contentGroupFor(entity.code, hr.department)!;
+    return {
+      result: 'pass',
+      reason: `${entity.region}: content group ${g.id} for ${hr.department}.`,
+      inputs,
+      outputs: { groups: [g.id], scope: g.id },
+      refs: [...entityRef, { table: 'groups', rowId: g.id, label: `Groups: ${g.id}` }],
+    };
   }
-  if (method === 'country_group') {
-    const g = COUNTRY_GROUPS[hr.company][hr.country];
-    return { result: 'pass', reason: `${hr.region}: one security group for ${hr.country}: ${g}.`, inputs, outputs: { groups: [g], scope: g } };
+  if (entity.scopeMethod === 'country_group') {
+    const g = countryGroupFor(entity.code, hr.country)!;
+    return {
+      result: 'pass',
+      reason: `${entity.region}: one security group for ${hr.country}: ${g.id}.`,
+      inputs,
+      outputs: { groups: [g.id], scope: g.id },
+      refs: [...entityRef, { table: 'groups', rowId: g.id, label: `Groups: ${g.id}` }],
+    };
   }
   return {
     result: 'pass',
-    reason: `${hr.region}: billing scope restricted by chart of accounts ${hr.chartOfAccounts}.`,
+    reason: `${entity.region}: billing scope restricted by chart of accounts ${hr.chartOfAccounts}.`,
     inputs,
     outputs: { groups: [], scope: `Chart of accounts ${hr.chartOfAccounts}` },
+    refs: entityRef,
   };
 };
 
@@ -299,12 +326,18 @@ export const R12: RuleFn = (ticket, hr) => {
 
 export const H1: RuleFn = (ticket) => {
   if (!ticket.requestedExtraRoles.length) return { result: 'not_applicable', reason: 'No extra roles requested.', inputs: { requested: [] } };
-  return approvalRule(ticket, 'H1', ticket.requestedExtraRoles.join(', '));
+  return {
+    ...approvalRule(ticket, 'H1', ticket.requestedExtraRoles.join(', ')),
+    refs: ticket.requestedExtraRoles.map((id) => ({ table: 'roles' as const, rowId: id, label: `Roles: ${id}` })),
+  };
 };
 
 export const H2: RuleFn = (ticket) => {
   if (!ticket.requestedExtraGroups.length) return { result: 'not_applicable', reason: 'No extra groups requested.', inputs: { requested: [] } };
-  return approvalRule(ticket, 'H2', ticket.requestedExtraGroups.join(', '));
+  return {
+    ...approvalRule(ticket, 'H2', ticket.requestedExtraGroups.join(', ')),
+    refs: ticket.requestedExtraGroups.map((id) => ({ table: 'groups' as const, rowId: id, label: `Groups: ${id}` })),
+  };
 };
 
 /** H3 applies to update-access requests that add roles or groups. */

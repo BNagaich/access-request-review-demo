@@ -151,12 +151,24 @@ export type DecisionStatus =
 
 export type InputValue = string | number | boolean | null | string[];
 
+/** Reference screen tabs; a rule result links to the exact row it used. */
+export type ReferenceTab = 'rules' | 'approval-limits' | 'companies' | 'roles' | 'groups' | 'comment-templates';
+
+export interface RefLink {
+  table: ReferenceTab;
+  /** Row id in that table; omitted to link the table as a whole. */
+  rowId?: string;
+  label: string;
+}
+
 export interface RuleResult {
   result: DecisionStatus;
   reason: string;
   inputs: Record<string, InputValue>;
   /** Values the rule produces, e.g. a login name. */
   outputs?: Record<string, InputValue>;
+  /** Reference rows this result used. */
+  refs?: RefLink[];
 }
 
 export interface RuleContext {

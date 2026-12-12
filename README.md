@@ -6,7 +6,7 @@ A single-page web app that walks **fictional** user-access requests through a fi
 
 It is a decision-support demo. It never connects to, imitates or changes a real system. There is no backend, no login, no database and no AI model: every decision is either a **rule** (a pure function) or a **human step** (a button press).
 
-> **All data is fictional.** People, emails (`@example.com`), employee IDs, request numbers and companies (Oakline Co., Rivermoor Co., Sablepoint Co.) are made up. External systems have generic names: HR system, Procurement system, Ticket system, SSO dashboard.
+> **All data is fictional.** Everything belongs to one invented client, **Halvorsen Medical**, and its regional entities (Inc., Canada Ltd., GmbH, Ltd., Sdn. Bhd., Philippines Inc., México S.A. de C.V.) with invented company codes. People, emails (`@example.com`), employee IDs and request numbers are made up. External systems have generic names: HR system, Procurement system, Ticket system, SSO dashboard.
 
 ## Try it
 
@@ -70,7 +70,7 @@ npm run test:e2e     # Playwright: one test per scenario, keyboard-only runs, ax
 | 7 | Extra role request | `REQ-1048` | R1–R4, R6–R10, H1, F1, F2 | Approve → Closed complete; reject → Closed incomplete |
 | 8 | Reactivation | `REQ-1049` | R1, R2, R3, R4, R6, R7, R8, R9, R10, F1, F2 | Closed complete |
 | 9 | Wrong request type selected | `REQ-1050` | R1 (correction), R2–R4, R6–R10, F1, F2 | Closed complete on the corrected path |
-| 10 | Update adding a billing group for another company | `REQ-1051` | R1–R4, R10, H3, H2, F1 | Approve → Closed complete; reject → Closed incomplete |
+| 10 | Update adding a billing group for another entity (PH user asks for the Malaysian entity) | `REQ-1051` | R1–R4, R10, H3, H2, F1 | Approve → Closed complete; reject → Closed incomplete |
 | 11 | Mirror-user request | `REQ-1052` | R1–R4, R6–R10, H4, F1, F2 | Approve → Closed complete; reject → Closed incomplete |
 | 12 | Department problem found during setup | `REQ-1053` | R1–R4, R6–R10, H5, F1, F2 | Client team fixes it → Closed complete; reject → Closed incomplete |
 

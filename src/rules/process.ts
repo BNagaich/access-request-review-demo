@@ -3,16 +3,17 @@
 import { getDefinition } from './definitions';
 import {
   F1, F2, H1, H2, H3, H4, H5, R1, R10, R11, R12, R2, R3, R4, R5, R6, R7, R8, R9,
-  effectiveType, findAccount, identityFailureComment, needsDashboardGroup, requestComment,
+  effectiveType, findAccount, formatMoney, identityFailureComment, needsDashboardGroup, requestComment,
   type RuleFn,
 } from './rules';
-import { GENERIC_DEFAULT_ROLE } from './tables';
+import { GENERIC_DEFAULT_ROLE } from './data/roles';
 import {
   REQUEST_LABELS,
   type ApprovalKind,
   type DecisionKind,
   type HrRecord,
   type ProcurementDirectory,
+  type Region,
   type RequestType,
   type RuleResult,
   type StageId,
@@ -262,7 +263,7 @@ export interface PreviewField {
 export interface AccountPreview {
   mode: 'create' | 'reactivate' | 'update';
   fields: PreviewField[];
-  data: { roles: string[]; groups: string[]; defaultGroups: string[]; approvalLimit?: number; title?: string; company: string };
+  data: { roles: string[]; groups: string[]; defaultGroups: string[]; approvalLimit?: number; title?: string; company: string; region: Region };
 }
 
 export function buildAccountPreview(ticket: Ticket, hr: HrRecord | undefined, dir: ProcurementDirectory): AccountPreview | undefined {
@@ -287,7 +288,7 @@ export function buildAccountPreview(ticket: Ticket, hr: HrRecord | undefined, di
         { label: 'Current next approver', value: existing?.nextApprover ?? '—', setBy: 'Procurement system' },
         { label: 'New next approver', value: r11.result === 'pass' ? String(r11.outputs?.nextApprover) : 'Not set (check failed)', setBy: 'R11' },
       ],
-      data: { roles: existing?.roles ?? [], groups: existing?.groups ?? [], defaultGroups: existing?.groups ?? [], company: hr.company },
+      data: { roles: existing?.roles ?? [], groups: existing?.groups ?? [], defaultGroups: existing?.groups ?? [], company: hr.company, region: hr.region },
     };
   }
 
@@ -313,6 +314,7 @@ export function buildAccountPreview(ticket: Ticket, hr: HrRecord | undefined, di
         groups: [...(existing?.groups ?? []), ...extraGroups],
         defaultGroups: [...(existing?.groups ?? []), ...defaultGroups],
         company: hr.company,
+        region: hr.region,
       },
     };
   }
@@ -326,7 +328,7 @@ export function buildAccountPreview(ticket: Ticket, hr: HrRecord | undefined, di
   const fields: PreviewField[] = [
     { label: 'Login name', value: String(r6.outputs?.loginName ?? '—'), setBy: 'R6' },
     { label: 'Status', value: type === 'reactivate_account' ? 'Active (reactivated)' : 'Active (new)', setBy: 'R1' },
-    { label: 'Approval limit', value: Number(r7.outputs?.approvalLimit ?? 0).toLocaleString('en-US'), setBy: 'R7' },
+    { label: 'Approval limit', value: formatMoney(Number(r7.outputs?.approvalLimit ?? 0), r7.outputs?.currency as string | null), setBy: 'R7' },
     { label: 'Roles granted', value: standard.join(', '), setBy: 'R8' },
     { label: 'Role removed', value: GENERIC_DEFAULT_ROLE, setBy: 'R8' },
     { label: 'License', value: String(r9.outputs?.license ?? '—'), setBy: 'R9' },
@@ -355,6 +357,7 @@ export function buildAccountPreview(ticket: Ticket, hr: HrRecord | undefined, di
       approvalLimit: r7.outputs?.approvalLimit as number | undefined,
       title: hr.title,
       company: hr.company,
+      region: hr.region,
     },
   };
 }

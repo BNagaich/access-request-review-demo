@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   F1, F2, H1, H2, H3, H4, H5, R1, R10, R11, R12, R2, R3, R4, R5, R6, R7, R8, R9, loginPart,
 } from '../../src/rules/rules';
-import { APPROVAL_LIMITS, GENERIC_DEFAULT_ROLE, UNKNOWN_TITLE_LIMIT } from '../../src/rules/tables';
+import { APPROVAL_LIMIT_ROWS, UNKNOWN_TITLE_LIMIT } from '../../src/rules/data/approvalLimits';
+import { GENERIC_DEFAULT_ROLE } from '../../src/rules/data/roles';
 import type { ApprovalItem, Ticket } from '../../src/rules/types';
 import { AT, DIR, hrFor, hrWith, ticketFor } from './helpers';
 
@@ -131,15 +132,16 @@ describe('R6 login name', () => {
 
 describe('R7 approval limit', () => {
   const t = ticketFor('new-access-pass');
-  it.each(Object.entries(APPROVAL_LIMITS))('%s → %d', (title, limit) => {
-    const r = R7(t, hrWith({ title }), DIR);
+  it.each(APPROVAL_LIMIT_ROWS.map((r) => [r.region, r.title, r.limit, r.currency] as const))('%s %s → %d %s', (region, title, limit, currency) => {
+    const r = R7(t, hrWith({ region, title }), DIR);
     expect(r.result).toBe('pass');
-    expect(r.outputs?.approvalLimit).toBe(limit);
+    expect(r.outputs).toEqual({ approvalLimit: limit, currency });
+    expect(r.refs?.[0]).toMatchObject({ table: 'approval-limits', rowId: `${region}-${title.replace(/ /g, '-')}` });
   });
   it('a title not in the table gets the lowest limit', () => {
     const r = R7(t, hrWith({ title: 'Chief Wizard' }), DIR);
     expect(r.outputs?.approvalLimit).toBe(UNKNOWN_TITLE_LIMIT);
-    expect(r.reason).toMatch(/not in the approval-limit table/);
+    expect(r.reason).toMatch(/not in the EMEA approval-limit table/);
   });
 });
 
@@ -147,12 +149,12 @@ describe('R8 standard roles', () => {
   it('grants the company role and removes the generic default', () => {
     const t = ticketFor('new-access-pass');
     const r = R8(t, hrFor(t), DIR);
-    expect(r.outputs?.grant).toEqual(['OAK_REQUESTER']);
+    expect(r.outputs?.grant).toEqual(['HM_REQUESTER']);
     expect(r.outputs?.remove).toEqual([GENERIC_DEFAULT_ROLE]);
   });
   it('is blocked for an unknown company', () => {
     const t = ticketFor('new-access-pass');
-    expect(R8(t, hrWith({ company: 'Unknown Co.' }), DIR).result).toBe('blocked');
+    expect(R8(t, hrWith({ company: 'Not A Real Entity' }), DIR).result).toBe('blocked');
   });
 });
 
@@ -160,24 +162,28 @@ describe('R9 license and access restriction', () => {
   it('purchasing license restricted to the chart of accounts', () => {
     const t = ticketFor('new-access-pass');
     const r = R9(t, hrFor(t), DIR);
-    expect(r.outputs).toEqual({ license: 'Purchasing', accessRestriction: 'COA-OAK-4100' });
+    expect(r.outputs).toEqual({ license: 'Purchasing', accessRestriction: 'COA-HM2020-4100' });
   });
 });
 
 describe('R10 content group and billing scope', () => {
+  it('NA and LATAM entities use the chart of accounts; Canada too', () => {
+    const t = ticketFor('department-change');
+    expect(R10(t, hrFor(t), DIR).outputs?.scope).toBe('Chart of accounts COA-HM1020-2100');
+  });
   it('EMEA: content group by department', () => {
     const t = ticketFor('new-access-pass');
-    expect(R10(t, hrFor(t), DIR).outputs?.groups).toEqual(['CG-OAK-FINANCE']);
+    expect(R10(t, hrFor(t), DIR).outputs?.groups).toEqual(['CG-HM2020-FINANCE']);
   });
   it('NA: chart of accounts', () => {
     const t = ticketFor('extra-role');
     const r = R10(t, hrFor(t), DIR);
     expect(r.outputs?.groups).toEqual([]);
-    expect(r.outputs?.scope).toBe('Chart of accounts COA-RIV-2200');
+    expect(r.outputs?.scope).toBe('Chart of accounts COA-HM1010-2200');
   });
   it('APAC: one country group', () => {
     const t = ticketFor('billing-group');
-    expect(R10(t, hrFor(t), DIR).outputs?.groups).toEqual(['BSG-SAB-SG']);
+    expect(R10(t, hrFor(t), DIR).outputs?.groups).toEqual(['BSG-HM3020-PH']);
   });
   it('EMEA department with no content group needs the client team', () => {
     const t = ticketFor('department-problem');
@@ -185,11 +191,11 @@ describe('R10 content group and billing scope', () => {
     expect(R10(approval(t, 'H5', 'pending'), hrFor(t), DIR).result).toBe('waiting');
     const done = R10(approval(t, 'H5', 'approved'), hrFor(t), DIR);
     expect(done.result).toBe('pass');
-    expect(done.outputs?.groups).toEqual(['CG-OAK-SUSTAINABILITY']);
+    expect(done.outputs?.groups).toEqual(['CG-HM2010-SUSTAINABILITY']);
   });
   it('APAC country with no group needs the client team', () => {
     const t = ticketFor('billing-group');
-    expect(R10(t, hrWith({ region: 'APAC', company: 'Sablepoint Co.', country: 'Vietnam' }), DIR).result).toBe('needs_action');
+    expect(R10(t, hrWith({ region: 'APAC', company: 'Halvorsen Medical Sdn. Bhd.', country: 'Vietnam' }), DIR).result).toBe('needs_action');
   });
 });
 

@@ -12,7 +12,7 @@ test.describe('Guided scenarios (mouse)', () => {
     for (const r of ['R2', 'R3', 'R4']) await expect(page.getByTestId(`decision-${r}`)).toHaveAttribute('data-status', 'pass');
     await next(page, 'Account setup');
     await expect(page.getByTestId('preview-login-name')).toContainText('jordan.ellery');
-    await expect(page.getByTestId('preview-approval-limit')).toContainText('2,500');
+    await expect(page.getByTestId('preview-approval-limit')).toContainText('2,500 EUR');
     await next(page, 'Finish');
     await expect(page.getByTestId('close-complete')).toHaveAttribute('aria-disabled', 'true');
     await finishComplete(page, { groupAdd: 'supervisor' });
@@ -103,7 +103,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expectStatus(page, 'Waiting on client team');
     await decideApproval(page, 'approve');
     await expectStage(page, 'Account setup');
-    await expect(page.getByTestId('preview-extra-roles')).toContainText('RIV_RECEIVING_CLERK');
+    await expect(page.getByTestId('preview-extra-roles')).toContainText('HM_RECEIVING_CLERK');
     await next(page, 'Finish');
     await finishComplete(page, { groupAdd: 'client-team' });
     await expectComments(page, [`${id} — new access`, /client team to add/, 'Access set up']);
@@ -155,8 +155,8 @@ test.describe('Guided scenarios (mouse)', () => {
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
     await expect(page.getByTestId('request-approval')).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('necessity-project')).toHaveValue(/Shared services/);
-    await page.getByTestId('necessity-project').fill('Shared services consolidation (SG, phase 2)');
+    await expect(page.getByTestId('necessity-project')).toHaveValue(/shared services/);
+    await page.getByTestId('necessity-project').fill('APAC shared services consolidation, phase 2');
     await page.getByTestId('record-necessity').click();
     await expect(page.getByTestId('decision-H3')).toHaveAttribute('data-status', 'pass');
     await page.getByTestId('request-approval').click();
@@ -166,7 +166,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await page.getByTestId('approve').click();
     await page.getByTestId('back-to-ticket').click();
     await expectStage(page, 'Account setup');
-    await expect(page.getByTestId('preview-groups-added')).toContainText('BSG-RIV-SG');
+    await expect(page.getByTestId('preview-groups-added')).toContainText('BSG-HM3010-MY');
     await next(page, 'Finish');
     await finishComplete(page);
     await expectComments(page, [/Access necessity/, `${id} — update access`, 'Billing group added']);
@@ -181,7 +181,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await page.getByTestId('request-approval').click();
     await decideApproval(page, 'reject');
     await expectStatus(page, 'Closed incomplete');
-    await expectComments(page, [/Access necessity/, `${id} — update access`, /Rivermoor employee/]);
+    await expectComments(page, [/Access necessity/, `${id} — update access`, /Malaysian entity employee/]);
     await expectLog(page, id, ['H2 APR-1 rejected', 'Closed as incomplete after H2 rejection']);
   });
 
@@ -210,7 +210,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expect(page.getByTestId('next-stage')).toHaveAttribute('aria-disabled', 'true');
     await decideApproval(page, 'approve');
     await expect(page.getByTestId('decision-R10')).toHaveAttribute('data-status', 'pass');
-    await expect(page.getByTestId('preview-content-group-billing-scope')).toContainText('CG-OAK-SUSTAINABILITY');
+    await expect(page.getByTestId('preview-content-group-billing-scope')).toContainText('CG-HM2010-SUSTAINABILITY');
     await next(page, 'Finish');
     await finishComplete(page, { groupAdd: 'client-team' });
     await expectComments(page, [`${id} — new access`, /client team to add/, 'Access set up']);

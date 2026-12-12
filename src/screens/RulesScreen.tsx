@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { usePageTitle } from '../components/usePageTitle';
 import { SCENARIOS } from '../fixtures/scenarios';
 import { RULE_DEFINITIONS } from '../rules/definitions';
-import { APPROVAL_LIMITS, CONTENT_GROUPS, COUNTRY_GROUPS, GENERIC_DEFAULT_ROLE, REGION_DEFAULTS, ROLE_TABLE, UNKNOWN_TITLE_LIMIT } from '../rules/tables';
+import { APPROVAL_LIMIT_ROWS, UNKNOWN_TITLE_LIMIT } from '../rules/data/approvalLimits';
+import { ENTITIES, SCOPE_METHOD_LABELS } from '../rules/data/entities';
 
 export function RulesScreen() {
   usePageTitle('Rules');
@@ -61,98 +62,53 @@ export function RulesScreen() {
         ))}
       </div>
 
-      <section aria-labelledby="t-roles">
-        <h2 id="t-roles">Role table (R8)</h2>
-        <p className="muted">Every new account starts with {GENERIC_DEFAULT_ROLE}, which R8 removes. Any role outside the standard role needs an approved H1 item.</p>
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="t-roles">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Company</th>
-                <th scope="col">Standard role (granted)</th>
-                <th scope="col">Other roles (need H1)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(ROLE_TABLE).map(([c, v]) => (
-                <tr key={c}>
-                  <th scope="row">{c}</th>
-                  <td className="mono">{v.standardRole}</td>
-                  <td className="mono">{v.optionalRoles.join(', ')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section aria-labelledby="t-limits" style={{ marginTop: 32 }}>
-        <h2 id="t-limits">Approval limits by title (R7)</h2>
-        <p className="muted">A title missing from this table gets {UNKNOWN_TITLE_LIMIT}. The limit can never exceed the table value.</p>
+      <section aria-labelledby="t-limits">
+        <h2 id="t-limits">Approval limits by region and title (R7)</h2>
+        <p className="muted">A title missing from this table gets {UNKNOWN_TITLE_LIMIT}.</p>
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="t-limits">
           <table>
             <thead>
               <tr>
-                <th scope="col">HR title</th>
-                <th scope="col">Approval limit (USD)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(APPROVAL_LIMITS).map(([t, v]) => (
-                <tr key={t}>
-                  <th scope="row">{t}</th>
-                  <td>{v.toLocaleString('en-US')}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section aria-labelledby="t-region" style={{ marginTop: 32 }}>
-        <h2 id="t-region">Default license and access scope by region (R9, R10)</h2>
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="t-region">
-          <table>
-            <thead>
-              <tr>
                 <th scope="col">Region</th>
-                <th scope="col">License (R9)</th>
-                <th scope="col">Access restriction (R9)</th>
-                <th scope="col">Content group / billing scope (R10)</th>
+                <th scope="col">Title</th>
+                <th scope="col">Limit</th>
+                <th scope="col">Currency</th>
               </tr>
             </thead>
             <tbody>
-              {Object.entries(REGION_DEFAULTS).map(([r, v]) => (
-                <tr key={r}>
-                  <th scope="row">{r}</th>
-                  <td>{v.license}</td>
-                  <td>{v.accessRestriction}</td>
-                  <td>{v.scopeLabel}</td>
+              {APPROVAL_LIMIT_ROWS.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.region}</td>
+                  <th scope="row">{r.title}</th>
+                  <td>{r.limit.toLocaleString('en-US')}</td>
+                  <td>{r.currency}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-
-      <section aria-labelledby="t-cg" style={{ marginTop: 32 }}>
-        <h2 id="t-cg">Content groups (EMEA) and country groups (APAC) used by R10</h2>
-        <p className="muted">A department or country missing here is a setup problem the client team must fix (H5).</p>
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="t-cg">
+      <section aria-labelledby="t-ent" style={{ marginTop: 32 }}>
+        <h2 id="t-ent">Entities (R9, R10)</h2>
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="t-ent">
           <table>
             <thead>
               <tr>
-                <th scope="col">Company</th>
-                <th scope="col">EMEA content groups by department</th>
-                <th scope="col">APAC security groups by country</th>
+                <th scope="col">Entity</th>
+                <th scope="col">Code</th>
+                <th scope="col">Region</th>
+                <th scope="col">Currency</th>
+                <th scope="col">Access scope (R10)</th>
               </tr>
             </thead>
             <tbody>
-              {Object.keys(CONTENT_GROUPS).map((c) => (
-                <tr key={c}>
-                  <th scope="row">{c}</th>
-                  <td className="mono">{Object.entries(CONTENT_GROUPS[c]).map(([d, g]) => `${d}: ${g}`).join('; ')}</td>
-                  <td className="mono">{Object.entries(COUNTRY_GROUPS[c] ?? {}).map(([d, g]) => `${d}: ${g}`).join('; ')}</td>
+              {ENTITIES.map((e) => (
+                <tr key={e.code}>
+                  <th scope="row">{e.name}</th>
+                  <td>{e.code}</td>
+                  <td>{e.region}</td>
+                  <td>{e.currency}</td>
+                  <td>{SCOPE_METHOD_LABELS[e.scopeMethod]}</td>
                 </tr>
               ))}
             </tbody>
