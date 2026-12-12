@@ -12,6 +12,21 @@ Open the app and select **Start guided demo** in the top bar. Pick a scenario. A
 
 The queue also starts with 12 seeded tickets (`REQ-1042`–`REQ-1053`), one per scenario, so you can work tickets without the guide. **Reset demo** restores them.
 
+## Queue status and the distribution chart
+
+The Queue opens with a **Ticket distribution** panel: two horizontal bar charts in plain SVG (no charting library). One shows tickets by status, in workflow order; the other by request type, largest first. Every bar shows its count and percentage as a label. Selecting a bar, with the mouse or with Enter/Space, filters the queue table. Selecting it again, or removing the filter chip, clears the filter. Each chart has a **Show as table** view.
+
+Queue statuses, used in the chart, the filters and every status pill:
+
+| Status | Meaning |
+|---|---|
+| Unassigned | Open, and nobody has acted on it yet (still at Intake, type not corrected) |
+| In progress | A specialist has started it: Intake correction, Identity checks, Account setup or Finish |
+| Waiting on client team | Waiting on a client-team approval or notification (H1, H2, H4, H5) |
+| Closed complete / Closed incomplete | Final; read-only |
+
+Only *Waiting on client team* (blue, clock icon) and *Closed incomplete* (red, cross icon) get their own bar colour; every other bar is neutral gray. The colours were checked with a palette validator for contrast and colour-blind separation.
+
 ## Run locally
 
 Requires Node 20 or later.
@@ -31,7 +46,7 @@ npx playwright install chromium   # first time only
 npm run test:e2e     # Playwright: one test per scenario, keyboard-only runs, axe checks
 ```
 
-- **Unit** (`tests/unit/`): every rule with pass, fail and edge cases, including hyphenated and multi-part names for R6, and every title in the approval-limit table plus one title that isn't there for R7. Also the guards, every allowed and rejected reducer transition, and the pause switch.
+- **Unit** (`tests/unit/`): the distribution counts and percentages (including an empty queue); every rule with pass, fail and edge cases, including hyphenated and multi-part names for R6, and every title in the approval-limit table plus one title that isn't there for R7. Also the guards, every allowed and rejected reducer transition, and the pause switch.
 - **End to end** (`tests/e2e/scenarios.spec.ts`): one test per scenario, plus the reject or mismatch branch for scenarios 6, 7 and 10. Each test checks the final status, the posted comments and the activity-log entries.
 - **Keyboard only** (`tests/e2e/keyboard.spec.ts`): scenarios 1, 2 and 7, driven only by Tab, Enter, Space and Escape. These tests also check focus moving to each new stage, the live-region announcement, and focus returning after a dialog closes.
 - **Accessibility** (`tests/e2e/a11y.spec.ts`): axe (WCAG 2.0, 2.1 and 2.2 A/AA tags) must find zero serious or critical violations on every route and with every dialog open. Also checks: no console errors, and no horizontal scroll at 320 px wide.

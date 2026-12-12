@@ -1,4 +1,4 @@
-import type { TicketState } from '../rules/types';
+import type { Ticket, TicketState } from '../rules/types';
 
 /** Ticket lifecycle. Any transition not listed here is rejected by the reducer. */
 export const TRANSITIONS: Record<TicketState, TicketState[]> = {
@@ -15,18 +15,22 @@ export function canTransition(from: TicketState, to: TicketState): boolean {
   return TRANSITIONS[from].includes(to);
 }
 
-export const STATE_LABELS: Record<TicketState, string> = {
-  open: 'Open',
-  identity_check: 'Open',
-  account_setup: 'Open',
-  awaiting_approval: 'Waiting on approval',
-  finishing: 'Open',
-  closed_complete: 'Closed complete',
-  closed_incomplete: 'Closed incomplete',
-};
+/** Queue status shown in pills, filters and the distribution chart, in workflow order. */
+export const QUEUE_STATUSES = ['Unassigned', 'In progress', 'Waiting on client team', 'Closed complete', 'Closed incomplete'] as const;
+export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
-export type QueueStatus = 'Open' | 'Waiting on approval' | 'Closed complete' | 'Closed incomplete';
-
-export function queueStatus(state: TicketState): QueueStatus {
-  return STATE_LABELS[state] as QueueStatus;
+/** "Unassigned" = open and nobody has acted on it yet (no type correction, not past Intake). */
+export function queueStatus(ticket: Pick<Ticket, 'state' | 'correctedType'>): QueueStatus {
+  switch (ticket.state) {
+    case 'open':
+      return ticket.correctedType ? 'In progress' : 'Unassigned';
+    case 'awaiting_approval':
+      return 'Waiting on client team';
+    case 'closed_complete':
+      return 'Closed complete';
+    case 'closed_incomplete':
+      return 'Closed incomplete';
+    default:
+      return 'In progress';
+  }
 }

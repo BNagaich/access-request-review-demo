@@ -32,6 +32,18 @@ test.describe('Accessibility (axe) and console', () => {
     });
   }
 
+  test('queue with distribution chart, an active filter and both table views', async ({ page }) => {
+    await page.goto('/#/queue');
+    await expect(page.getByTestId('chart-status')).toBeVisible();
+    await axe(page, 'chart visible');
+    await page.getByTestId('bar-Unassigned').click();
+    await page.getByTestId('chart-status-table-toggle').click();
+    await page.getByTestId('chart-type-table-toggle').click();
+    await axe(page, 'chart filtered with table views open');
+    await page.setViewportSize({ width: 320, height: 800 });
+    await axe(page, 'chart at 320px');
+  });
+
   test('narrow viewport (320px) has no horizontal page scroll', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     for (const route of ['/#/queue', '/#/ticket/REQ-1048', '/#/rules', '/#/log', '/#/approvals']) {

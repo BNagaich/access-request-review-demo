@@ -29,6 +29,10 @@ const PATHS: Record<string, string> = {
 
 export type IconName = keyof typeof PATHS;
 
+export function iconPath(name: IconName): string {
+  return PATHS[name];
+}
+
 export function Icon({ name, className = 'icon' }: { name: IconName; className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

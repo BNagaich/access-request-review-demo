@@ -22,8 +22,9 @@ export function DecisionPill({ status }: { status: DecisionStatus }) {
 }
 
 const QUEUE: Record<QueueStatus, { icon: IconName; tone: string }> = {
-  Open: { icon: 'circle', tone: 'tone-action' },
-  'Waiting on approval': { icon: 'clock', tone: 'tone-wait' },
+  Unassigned: { icon: 'circle', tone: 'tone-neutral' },
+  'In progress': { icon: 'play', tone: 'tone-action' },
+  'Waiting on client team': { icon: 'clock', tone: 'tone-wait' },
   'Closed complete': { icon: 'check', tone: 'tone-pass' },
   'Closed incomplete': { icon: 'x', tone: 'tone-fail' },
 };

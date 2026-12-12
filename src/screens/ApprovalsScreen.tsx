@@ -164,7 +164,7 @@ export function ApprovalDetailScreen() {
               <Link to={`/ticket/${ticket.id}`} data-testid="approval-ticket-link">
                 {ticket.id}
               </Link>{' '}
-              · {REQUEST_LABELS[effectiveType(ticket)]} · <StatusPill status={queueStatus(ticket.state)} />
+              · {REQUEST_LABELS[effectiveType(ticket)]} · <StatusPill status={queueStatus(ticket)} />
             </dd>
             <dt>Requester</dt>
             <dd>
@@ -219,7 +219,7 @@ export function ApprovalDetailScreen() {
           ) : (
             <div className="human-actions" data-testid="approval-done" role="status">
               <p>
-                <strong>{item.status === 'approved' ? 'Approved.' : 'Rejected.'}</strong> {ticket.id} is now “{queueStatus(ticket.state)}”.
+                <strong>{item.status === 'approved' ? 'Approved.' : 'Rejected.'}</strong> {ticket.id} is now “{queueStatus(ticket)}”.
               </p>
               <Link className="btn btn-primary" to={`/ticket/${ticket.id}`} data-testid="back-to-ticket">
                 Back to {ticket.id}

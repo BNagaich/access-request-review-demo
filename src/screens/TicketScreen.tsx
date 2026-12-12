@@ -60,7 +60,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
       prevCur.current = cur;
       setViewing(cur);
       const idx = stages.findIndex((s) => s.id === cur);
-      announce(`Stage ${idx + 1} of ${stages.length}: ${stages[idx].title}${closed ? ` — ticket ${queueStatus(ticket.state).toLowerCase()}` : ''}`);
+      announce(`Stage ${idx + 1} of ${stages.length}: ${stages[idx].title}${closed ? ` — ticket ${queueStatus(ticket).toLowerCase()}` : ''}`);
       window.setTimeout(() => headingRef.current?.focus(), 0);
     }
   }, [cur, stages, announce, closed, ticket.state]);
@@ -103,7 +103,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
         </p>
         <h1 data-testid="ticket-heading">
           {ticket.id} · {REQUEST_LABELS[effectiveType(ticket)]}
-          <StatusPill status={queueStatus(ticket.state)} />
+          <StatusPill status={queueStatus(ticket)} />
         </h1>
         <div className="ticket-meta">
           <span>
@@ -134,7 +134,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
               <p className="readonly-note" data-testid="readonly-note">
                 <Icon name="lock" />
                 {closed
-                  ? `This ticket is ${queueStatus(ticket.state).toLowerCase()} and read-only. Closed tickets cannot be reopened.`
+                  ? `This ticket is ${queueStatus(ticket).toLowerCase()} and read-only. Closed tickets cannot be reopened.`
                   : 'You are viewing a completed stage. It is read-only.'}
               </p>
             )}

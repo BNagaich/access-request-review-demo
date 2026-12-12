@@ -100,7 +100,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await page.getByTestId('request-approval').click();
     await expectStage(page, 'Approvals');
     await expect(page.getByTestId('approvals-count')).toContainText('1');
-    await expectStatus(page, 'Waiting on approval');
+    await expectStatus(page, 'Waiting on client team');
     await decideApproval(page, 'approve');
     await expectStage(page, 'Account setup');
     await expect(page.getByTestId('preview-extra-roles')).toContainText('RIV_RECEIVING_CLERK');
@@ -238,7 +238,7 @@ test.describe('App-level behaviour', () => {
     await next(page, 'Identity checks');
     await closeIncomplete(page);
     await page.goto('/#/queue');
-    await expect(page.getByTestId('count-closed-incomplete')).toContainText('1');
+    await expect(page.getByTestId('bar-Closed incomplete')).toHaveAttribute('data-count', '1');
     await page.getByTestId('filter-status').selectOption('Closed incomplete');
     await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(1);
   });

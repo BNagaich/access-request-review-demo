@@ -17,7 +17,7 @@ export function ScenarioSummary({ ticket, scenario }: { ticket: Ticket; scenario
     <section className="card" aria-labelledby="sum-h" data-testid="scenario-summary">
       <h2 id="sum-h">{scenario ? `Summary · Scenario ${scenario.number}: ${scenario.title}` : 'Summary'}</h2>
       <p>
-        Final status: <StatusPill status={queueStatus(ticket.state)} />
+        Final status: <StatusPill status={queueStatus(ticket)} />
       </p>
       <h3>Rules that fired ({firedIds.length})</h3>
       <p data-testid="summary-rules">{firedIds.join(', ')}</p>
