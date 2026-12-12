@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const APP_NAME = 'Access Request Review (demo)';
+export const APP_NAME = 'The Doorman';
 
 export function usePageTitle(title: string) {
   useEffect(() => {

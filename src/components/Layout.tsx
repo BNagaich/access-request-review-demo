@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { usePicker, useStore } from '../state/store';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
+import { LogoMark } from './Logo';
 import { ScenarioPicker } from './ScenarioPicker';
 
 function TopBar() {
@@ -14,7 +15,8 @@ function TopBar() {
     <header className="topbar">
       <div className="brand">
         <NavLink to="/queue" className="brand-name">
-          Access Request Review
+          <LogoMark size={26} />
+          The Doorman
         </NavLink>
         <span className="badge-demo" data-testid="demo-badge">
           <Icon name="info" />
@@ -87,6 +89,7 @@ function Sidebar() {
   );
   return (
     <nav className="sidebar" aria-label="Main">
+      <p className="tagline">Checks the list before anyone gets in.</p>
       <ul>
         {link('/queue', 'list', 'Queue')}
         {link(

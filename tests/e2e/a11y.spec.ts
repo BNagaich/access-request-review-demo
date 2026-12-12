@@ -27,7 +27,7 @@ test.describe('Accessibility (axe) and console', () => {
       await page.goto(route);
       await expect(page.locator('main h1')).toBeVisible();
       await axe(page, route);
-      await expect(page).toHaveTitle(/Access Request Review \(demo\)/);
+      await expect(page).toHaveTitle(/^.+ · The Doorman$/);
       expect(errors).toEqual([]);
     });
   }

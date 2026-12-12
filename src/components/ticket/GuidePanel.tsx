@@ -5,7 +5,7 @@ import { useAnnounce, usePersistentFlag } from '../../state/store';
 import { Icon } from '../Icon';
 
 export function GuidePanel({ scenario, guide, stepLabel }: { scenario: Scenario; guide: Guide; stepLabel: string }) {
-  const [open, setOpen] = usePersistentFlag('access-review-demo:guide-open', true);
+  const [open, setOpen] = usePersistentFlag('the-doorman:guide-open', true);
   const announce = useAnnounce();
   const bodyId = useId();
   return (

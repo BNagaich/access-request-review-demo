@@ -99,7 +99,7 @@ h1[tabindex='-1']:focus, h2[tabindex='-1']:focus, h3[tabindex='-1']:focus, main:
   background: var(--c-surface); border-bottom: 1px solid var(--c-border);
 }
 .brand { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-right: auto; }
-.brand-name { font-weight: 700; font-size: var(--fs-md); color: var(--c-text); text-decoration: none; }
+.brand-name { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 700; font-size: var(--fs-md); color: var(--c-text); text-decoration: none; }
 .badge-demo {
   display: inline-flex; align-items: center; gap: var(--s-1);
   font-size: var(--fs-sm); font-weight: 600;
@@ -408,3 +408,5 @@ dialog::backdrop { background: rgba(16, 24, 40, 0.55); }
 }
 .chip:hover { background: #d9e3f7; }
 .chip .icon { color: var(--c-accent-hover); }
+
+.tagline { margin: 0 var(--s-2) var(--s-3); font-size: var(--fs-sm); color: var(--c-text-muted); font-style: italic; }

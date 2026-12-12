@@ -1,4 +1,6 @@
-# Access Request Review — demo
+# The Doorman
+
+*Checks the list before anyone gets in.*
 
 A single-page web app that walks **fictional** user-access requests through a fixed review process and records every decision. It runs rule checks on mock data, stops at every step a person owns, and logs what happened.
 
