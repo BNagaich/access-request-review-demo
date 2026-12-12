@@ -225,7 +225,7 @@ test.describe('App-level behaviour', () => {
     await expect(page).toHaveTitle('Dashboard · The Doorman');
     await page.getByTestId('nav-queue').click();
     await expect(page).toHaveTitle('Queue · The Doorman');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(24);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(25);
   });
 
   test('work next ticket opens the oldest open ticket', async ({ page }) => {
@@ -270,7 +270,7 @@ test.describe('App-level behaviour', () => {
     await page.getByTestId('reset-demo').click();
     await page.getByTestId('confirm-reset').click();
     await page.goto('/#/queue');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(24);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(25);
   });
 
   test('closed tickets are read-only and completed stages can be revisited', async ({ page }) => {

@@ -1,5 +1,6 @@
 // Initial demo state: one seeded ticket per scenario, all open.
 import { HISTORY, type When } from '../fixtures/history';
+import { importedTicket } from '../fixtures/imported';
 import { SCENARIOS, type Scenario } from '../fixtures/scenarios';
 import type { Ticket } from '../rules/types';
 import { applyAction } from './reducer';
@@ -77,6 +78,11 @@ export function buildInitialState(now: Date = new Date()): AppState {
         }
       });
     }
+  }
+  {
+    const created = resolve({ hoursAgo: 14 * 24 }, now);
+    const closed = resolve({ hoursAgo: 13.5 * 24 }, now);
+    push(created, () => ({ type: 'IMPORT_TICKET', ticket: importedTicket(created, closed), note: 'Imported record: migrated from the previous tracker as already closed', at: created }));
   }
   for (const sc of SCENARIOS) {
     const at = new Date(now.getTime() - sc.seedAgeHours * 3600_000).toISOString();

@@ -19,25 +19,25 @@ test.describe('Dashboard', () => {
     await page.goto('/');
     await expect(page.getByTestId('kpi-unassigned')).toContainText('12');
     await expect(page.getByTestId('kpi-waiting')).toContainText('2');
-    await expect(page.getByTestId('kpi-closed-complete')).toContainText('4 closed complete in total');
+    await expect(page.getByTestId('kpi-closed-complete')).toContainText('5 closed complete in total');
     await page.getByTestId('kpi-waiting').click();
     await expect(page).toHaveURL(/#\/queue\?status=Waiting/);
     await expect(rows(page)).toHaveCount(2);
     await expect(page.getByTestId('chip-status')).toHaveText(/Waiting on client team/);
     await expect(page.getByTestId('live-region')).toHaveText('Queue filtered to Waiting on client team, 2 tickets.');
     await page.getByTestId('chip-status').click();
-    await expect(rows(page)).toHaveCount(24);
+    await expect(rows(page)).toHaveCount(25);
     await expect(page.locator('#tickets-h')).toBeFocused();
   });
 
   test('distribution bars: names, order, labels, and click navigates to the filtered queue', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByTestId('dist-total')).toHaveText('24 tickets');
+    await expect(page.getByTestId('dist-total')).toHaveText('25 tickets');
     const status = page.getByTestId('chart-status').locator('[role="button"]');
     const names = await status.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.split(':')[0]));
     expect(names).toEqual(['Unassigned', 'In progress', 'Waiting on client team', 'Closed complete', 'Closed incomplete']);
-    await expect(page.getByTestId('bar-Unassigned')).toHaveAttribute('aria-label', 'Unassigned: 12 tickets, 50 percent. Activate to open the queue filtered to this.');
-    await expect(page.getByTestId('bar-Unassigned')).toContainText('12 · 50%');
+    await expect(page.getByTestId('bar-Unassigned')).toHaveAttribute('aria-label', 'Unassigned: 12 tickets, 48 percent. Activate to open the queue filtered to this.');
+    await expect(page.getByTestId('bar-Unassigned')).toContainText('12 · 48%');
     const types = await page.getByTestId('chart-type').locator('[role="button"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-count'))));
     expect(types).toEqual([...types].sort((a, b) => b - a));
     await page.getByTestId('bar-update_access').click();
@@ -54,7 +54,7 @@ test.describe('Dashboard', () => {
     await page.goBack();
     await page.getByTestId('bar-reactivate_account').focus();
     await page.keyboard.press('Space');
-    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page)).toHaveCount(3);
   });
 
   test('close-reason bars filter by reason; pending list and rule checks link out', async ({ page }) => {
@@ -80,8 +80,8 @@ test.describe('Dashboard', () => {
     await next(page, 'Identity checks');
     await closeIncomplete(page);
     await page.getByTestId('nav-dashboard').click();
-    await expect(page.getByTestId('dist-total')).toHaveText('25 tickets');
-    await expect(page.getByTestId('bar-Closed incomplete')).toHaveAttribute('aria-label', /Closed incomplete: 6 tickets, 24 percent/);
+    await expect(page.getByTestId('dist-total')).toHaveText('26 tickets');
+    await expect(page.getByTestId('bar-Closed incomplete')).toHaveAttribute('aria-label', /Closed incomplete: 6 tickets, 23 percent/);
     await expect(page.getByTestId('kpi-closed-incomplete')).toContainText('2');
     await expect(page.getByTestId('bar-manager_mismatch')).toHaveAttribute('data-count', '2');
   });
@@ -91,7 +91,7 @@ test.describe('Dashboard', () => {
     const toggle = page.getByTestId('chart-status-table-toggle');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByTestId('chart-status-table').getByRole('row', { name: /Unassigned 12 50%/ })).toBeVisible();
+    await expect(page.getByTestId('chart-status-table').getByRole('row', { name: /Unassigned 12 48%/ })).toBeVisible();
     await page.getByTestId('chart-reasons-table-toggle').click();
     await expect(page.getByTestId('chart-reasons-table').getByRole('row', { name: /No HR record 1 20%/ })).toBeVisible();
   });

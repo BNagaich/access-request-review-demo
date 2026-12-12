@@ -18,7 +18,7 @@ function watchConsole(page: Page) {
   return errors;
 }
 
-const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference/rules', '/#/reference/rules?rule=R10', '/#/reference/approval-limits?row=EMEA-Director', '/#/reference/companies', '/#/reference/roles', '/#/reference/groups', '/#/reference/comment-templates', '/#/rules', '/#/assistant', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
+const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference/rules', '/#/reference/rules?rule=R10', '/#/reference/approval-limits?row=EMEA-Director', '/#/reference/companies', '/#/reference/roles', '/#/reference/groups', '/#/reference/comment-templates', '/#/rules', '/#/assistant/check', '/#/assistant/check?ticket=REQ-1029', '/#/assistant/ask', '/#/ticket/REQ-1029', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
 
 test.describe('Accessibility (axe) and console', () => {
   for (const route of ROUTES) {
@@ -99,6 +99,12 @@ test.describe('Accessibility (axe) and console', () => {
     await page.keyboard.press('Escape');
     await page.getByTestId('pause-toggle').click();
     await axe(page, 'paused');
+    await page.goto('/#/assistant/ask');
+    await page.getByTestId('suggest-0').click();
+    await page.getByTestId('suggest-3').click();
+    await page.getByTestId('ask-input').fill('weather');
+    await page.getByTestId('ask-submit').click();
+    await axe(page, 'assistant conversation');
     expect(errors).toEqual([]);
   });
 });

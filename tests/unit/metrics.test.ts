@@ -35,7 +35,7 @@ describe('KPIs from the seeded store', () => {
       waiting: 2,
       closedCompleteToday: 2,
       closedIncompleteToday: 1,
-      closedCompleteTotal: 4,
+      closedCompleteTotal: 5,
       closedIncompleteTotal: 5,
     });
   });
@@ -44,7 +44,7 @@ describe('KPIs from the seeded store', () => {
     expect(queueSummary([])).toBe('0 tickets · 0 unassigned · 0 waiting on client team');
   });
   it('queue summary line', () => {
-    expect(queueSummary(seeded())).toBe('24 tickets · 12 unassigned · 2 waiting on client team');
+    expect(queueSummary(seeded())).toBe('25 tickets · 12 unassigned · 2 waiting on client team');
   });
 });
 
@@ -84,7 +84,7 @@ describe('rule checks', () => {
     expect(byId.R4.failed).toBe(1);
     expect(byId.R2.failed).toBe(1);
     expect(byId.R12.failed).toBe(1);
-    expect([byId.R1.passed, byId.R1.needsAction]).toEqual([23, 1]); // REQ-1050 still needs its type corrected
+    expect([byId.R1.passed, byId.R1.needsAction]).toEqual([24, 1]); // REQ-1050 still needs its type corrected
     expect(rows.every((r, i) => i === 0 || rows[i - 1].failed >= r.failed)).toBe(true);
     expect(rows.find((r) => r.id === 'H1')).toBeUndefined();
   });

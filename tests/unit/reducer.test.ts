@@ -30,9 +30,10 @@ const pendingApproval = (s: AppState, id: string) => T(s, id).approvals.find((a)
 describe('initial state', () => {
   it('seeds one open ticket per scenario plus a replayed history', () => {
     const s = fresh();
-    expect(s.order).toHaveLength(SCENARIOS.length + 12);
+    expect(s.order).toHaveLength(SCENARIOS.length + 13);
     for (const sc of SCENARIOS) expect(s.tickets[sc.seedTicketId].state).toBe('open');
-    expect(s.order[0]).toBe('REQ-1030');
+    expect(s.order[0]).toBe('REQ-1029');
+    expect(s.tickets['REQ-1029'].imported).toBe(true);
   });
   it('history tickets reach their expected outcomes with close reasons and timestamps', () => {
     const s = fresh();
@@ -49,7 +50,7 @@ describe('initial state', () => {
     expect(pick('REQ-1039')).toEqual(['closed_complete', null]);
     expect(pick('REQ-1040')).toEqual(['closed_incomplete', 'no_hr_record']);
     expect(pick('REQ-1041')).toEqual(['identity_check', null]);
-    for (const t of Object.values(s.tickets)) {
+    for (const t of Object.values(s.tickets).filter((x) => !x.imported)) {
       expect(t.updatedAt >= t.createdAt).toBe(true);
       if (t.closedAt) expect(t.closedAt).toBe(t.updatedAt);
     }
@@ -307,7 +308,7 @@ describe('pause switch', () => {
   it('RESET restores the seed and unpauses', () => {
     const s = run(fresh(), [{ type: 'TOGGLE_PAUSE' }, { type: 'RESET' }]);
     expect(s.paused).toBe(false);
-    expect(s.order).toHaveLength(SCENARIOS.length + 12);
+    expect(s.order).toHaveLength(SCENARIOS.length + 13);
   });
 });
 

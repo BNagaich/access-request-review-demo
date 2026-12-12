@@ -199,6 +199,7 @@ export function QueueScreen() {
                   <tr key={t.id} data-testid={`queue-row-${t.id}`}>
                     <th scope="row">
                       <Link to={`/ticket/${t.id}`}>{t.id}</Link>
+                      {t.imported && <span className="tag imported-tag">Imported record</span>}
                     </th>
                     <td>{t.requester.name}</td>
                     <td>{REQUEST_LABELS[effectiveType(t)]}</td>

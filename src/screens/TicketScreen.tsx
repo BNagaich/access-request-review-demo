@@ -112,7 +112,20 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
           <span>{ticket.company}</span>
           <span>Age {formatAge(ticket.createdAt)}</span>
           {ticket.correctedType && <span>Corrected from “{REQUEST_LABELS[ticket.selectedType]}”</span>}
+          <Link to={`/assistant/check?ticket=${ticket.id}`} className="btn btn-small" data-testid="check-with-assistant">
+            <Icon name="chat" />
+            Check with assistant
+          </Link>
         </div>
+        {ticket.imported && (
+          <p className="imported-banner" role="note" data-testid="imported-banner">
+            <Icon name="alert" />
+            <span>
+              <strong>Imported record.</strong> This ticket was migrated from an older tracker as already closed. It did not go through this app’s checks, so it may not
+              follow the rules. <Link to={`/assistant/check?ticket=${ticket.id}`}>See what the assistant finds</Link>.
+            </span>
+          </p>
+        )}
         <Stepper stages={stages} statuses={statuses} current={cur} viewing={shown} reachedIndex={curIdx} onView={view} />
       </div>
 

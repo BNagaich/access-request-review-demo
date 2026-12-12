@@ -143,8 +143,8 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
     }
     case 'IMPORT_TICKET': {
       if (d.state.tickets[action.ticket.id]) reject(`${action.ticket.id} already exists.`);
-      const t = { ...action.ticket, updatedAt: at };
-      d.put(t);
+      const t = action.ticket;
+      d.state.tickets[t.id] = t.imported ? t : { ...t, updatedAt: at };
       d.state.order.push(t.id);
       d.log(at, t, 'Rule engine', 'Ticket received from Ticket system', action.note);
       if (!isClosed(t)) d.logRules(t, at);
