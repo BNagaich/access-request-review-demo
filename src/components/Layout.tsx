@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { usePicker, useStore } from '../state/store';
 import { Dialog } from './Dialog';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+import { useNavState, type NavState } from './useNavState';
 import { LogoMark } from './Logo';
 import { ScenarioPicker } from './ScenarioPicker';
 
-function TopBar() {
+function TopBar({ nav }: { nav: NavState }) {
   const { state, dispatch } = useStore();
   const picker = usePicker();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -14,10 +15,26 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <NavLink to="/queue" className="brand-name">
-          <LogoMark size={26} />
-          The Doorman
-        </NavLink>
+        {nav.drawer && (
+          <button
+            ref={nav.menuButtonRef}
+            type="button"
+            className="btn btn-small nav-menu-btn"
+            aria-expanded={nav.expanded}
+            aria-controls="main-nav"
+            data-testid="nav-menu"
+            onClick={nav.toggle}
+          >
+            <Icon name="menu" />
+            <span className="visually-hidden">{nav.expanded ? 'Collapse navigation' : 'Expand navigation'}</span>
+          </button>
+        )}
+        {!nav.expanded || nav.drawer ? (
+          <NavLink to="/" className="brand-name" data-testid="header-brand">
+            <LogoMark size={26} />
+            The Doorman
+          </NavLink>
+        ) : null}
         <span className="badge-demo" data-testid="demo-badge">
           <Icon name="info" />
           Demo — fictional data
@@ -75,36 +92,125 @@ function TopBar() {
   );
 }
 
-function Sidebar() {
+interface NavItem {
+  to: string;
+  icon: IconName;
+  label: string;
+  end?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', icon: 'home', label: 'Dashboard', end: true },
+  { to: '/queue', icon: 'list', label: 'Queue' },
+  { to: '/approvals', icon: 'inbox', label: 'Approvals' },
+  { to: '/log', icon: 'log', label: 'Activity log' },
+  { to: '/reference', icon: 'book', label: 'Reference' },
+  { to: '/assistant', icon: 'chat', label: 'Assistant' },
+];
+
+function Sidebar({ nav }: { nav: NavState }) {
   const { state } = useStore();
+  const [tipsOff, setTipsOff] = useState(false);
   const pending = Object.values(state.tickets).reduce((n, t) => n + t.approvals.filter((a) => a.status === 'pending').length, 0);
-  const link = (to: string, icon: Parameters<typeof Icon>[0]['name'], label: string, extra?: ReactNode) => (
-    <li>
-      <NavLink to={to} className="nav-link" data-testid={`nav-${label.toLowerCase().replace(/\s/g, '-')}`}>
-        <Icon name={icon} />
-        {label}
-        {extra}
-      </NavLink>
-    </li>
-  );
+  const collapsed = !nav.expanded && !nav.drawer;
+  const navRef = useRef<HTMLElement>(null);
+
+  // Drawer: focus the first control on open, keep Tab inside, close on Escape.
+  useEffect(() => {
+    if (nav.drawer && nav.expanded) navRef.current?.querySelector<HTMLElement>('.nav-toggle')?.focus();
+  }, [nav.drawer, nav.expanded]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (nav.drawer && nav.expanded) {
+        e.stopPropagation();
+        nav.close(true);
+      } else if (collapsed) setTipsOff(true);
+    }
+    if (e.key === 'Tab' && nav.drawer && nav.expanded) {
+      const items = Array.from(navRef.current?.querySelectorAll<HTMLElement>('button, a') ?? []);
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+
+  if (nav.drawer && !nav.expanded) return null;
+
   return (
-    <nav className="sidebar" aria-label="Main">
-      <p className="tagline">Checks the list before anyone gets in.</p>
-      <ul>
-        {link('/queue', 'list', 'Queue')}
-        {link(
-          '/approvals',
-          'inbox',
-          'Approvals',
-          <span className="count-badge" data-testid="approvals-count">
-            {pending}
-            <span className="visually-hidden"> waiting</span>
-          </span>,
-        )}
-        {link('/log', 'log', 'Activity log')}
-        {link('/rules', 'book', 'Rules')}
-      </ul>
-    </nav>
+    <>
+      {nav.drawer && <div className="nav-backdrop" onClick={() => nav.close(true)} aria-hidden="true" data-testid="nav-backdrop" />}
+      <nav
+        ref={navRef}
+        id="main-nav"
+        className={`sidebar ${collapsed ? 'is-collapsed' : ''} ${nav.drawer ? 'is-drawer' : ''} ${tipsOff ? 'tips-off' : ''}`}
+        aria-label="Main"
+        data-testid="sidebar"
+        data-state={nav.drawer ? 'drawer' : collapsed ? 'collapsed' : 'expanded'}
+        onKeyDown={onKeyDown}
+        onFocus={() => setTipsOff(false)}
+        onMouseOver={() => setTipsOff(false)}
+      >
+        <div className="sidebar-head">
+          {!collapsed && (
+            <NavLink to="/" className="brand-name sidebar-brand" onClick={() => nav.drawer && nav.close(false)}>
+              <LogoMark size={30} />
+              The Doorman
+            </NavLink>
+          )}
+          <button
+            ref={nav.sidebarToggleRef}
+            type="button"
+            className="btn btn-small nav-toggle"
+            aria-expanded={nav.expanded}
+            aria-controls="main-nav"
+            data-testid="nav-toggle"
+            onClick={nav.drawer ? () => nav.close(true) : nav.toggle}
+          >
+            <Icon name={nav.expanded ? 'chevronLeft' : 'chevronRight'} />
+            <span className="visually-hidden">{nav.expanded ? 'Collapse navigation' : 'Expand navigation'}</span>
+          </button>
+        </div>
+        {!collapsed && <p className="tagline">Checks the list before anyone gets in.</p>}
+        <ul>
+          {NAV_ITEMS.map((item) => {
+            const isApprovals = item.to === '/approvals';
+            return (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className="nav-link"
+                  data-testid={`nav-${item.label.toLowerCase().replace(/\s/g, '-')}`}
+                  onClick={() => nav.drawer && nav.close(false)}
+                >
+                  <Icon name={item.icon} />
+                  <span className={collapsed ? 'visually-hidden' : 'nav-label'}>{item.label}</span>
+                  {isApprovals && (
+                    <span className={`count-badge ${collapsed ? 'is-dot' : ''}`} data-testid="approvals-count">
+                      {pending}
+                      <span className="visually-hidden"> waiting</span>
+                    </span>
+                  )}
+                  {collapsed && (
+                    <span className="nav-tip" aria-hidden="true">
+                      {item.label}
+                      {isApprovals ? ` (${pending} waiting)` : ''}
+                    </span>
+                  )}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }
 
@@ -136,12 +242,13 @@ function Banners() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const nav = useNavState();
   const prevPath = useRef<string | null>(null);
   useEffect(() => {
     const prev = prevPath.current;
     prevPath.current = location.pathname;
-    // Skip the first render and the initial "/" → "/queue" redirect so the skip link stays first.
-    if (prev === null || prev === '/') return;
+    // Skip the first render so the skip link stays the first thing focused.
+    if (prev === null || prev === location.pathname) return;
     // Move focus to the new page heading on route change.
     const t = window.setTimeout(() => {
       const h1 = document.querySelector<HTMLElement>('main h1');
@@ -161,10 +268,10 @@ export function Layout({ children }: { children: ReactNode }) {
       }}>
         Skip to main content
       </a>
-      <TopBar />
+      <TopBar nav={nav} />
       <Banners />
-      <div className="shell">
-        <Sidebar />
+      <div className={`shell ${nav.drawer ? 'is-drawer' : nav.expanded ? 'nav-expanded' : 'nav-collapsed'}`}>
+        <Sidebar nav={nav} />
         <main id="main-content" tabIndex={-1}>
           {children}
         </main>

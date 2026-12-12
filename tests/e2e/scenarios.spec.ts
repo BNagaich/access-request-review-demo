@@ -219,16 +219,17 @@ test.describe('Guided scenarios (mouse)', () => {
 });
 
 test.describe('App-level behaviour', () => {
-  test('opens to the queue with the demo badge', async ({ page }) => {
+  test('opens to the dashboard with the demo badge', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveURL(/#\/queue$/);
     await expect(page.getByTestId('demo-badge')).toHaveText('Demo — fictional data');
+    await expect(page).toHaveTitle('Dashboard · The Doorman');
+    await page.getByTestId('nav-queue').click();
+    await expect(page).toHaveTitle('Queue · The Doorman');
     await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(12);
-    await expect(page).toHaveTitle(/Queue/);
   });
 
   test('work next ticket opens the oldest open ticket', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     await page.getByTestId('work-next').click();
     await expect(page.getByTestId('ticket-heading')).toContainText('REQ-1042');
   });
@@ -288,7 +289,7 @@ test.describe('App-level behaviour', () => {
     await next(page, 'Identity checks');
     const why = page.getByTestId('why-R3');
     await why.locator('summary').click();
-    const ruleText = await page.goto('/#/rules?rule=R3').then(() => page.getByTestId('rule-card-R3').locator('p').first().textContent());
+    const ruleText = await page.goto('/#/reference?rule=R3').then(() => page.getByTestId('rule-card-R3').locator('p').first().textContent());
     await page.goBack();
     await page.getByTestId('why-R3').locator('summary').click();
     await expect(page.getByTestId('why-R3')).toContainText(ruleText!.trim());

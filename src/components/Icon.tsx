@@ -25,6 +25,13 @@ const PATHS: Record<string, string> = {
   compass: 'M12 3a9 9 0 100 18 9 9 0 000-18zm3.5 5.5l-2 5-5 2 2-5z',
   send: 'M4 12l16-8-6 16-2-6z',
   comment: 'M4 5h16v11H9l-5 4z',
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  chevronRight: 'M9 6l6 6-6 6',
+  chat: 'M5 5h14v10h-7l-4 4v-4H5zM9 9h6M9 12h4',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zm9 16l-4.5-4.5',
+  key: 'M14 4a6 6 0 11-5.2 9H8v2H6v2H4v-3.5l5.6-5.6A6 6 0 0114 4zm2 4h.01',
 };
 
 export type IconName = keyof typeof PATHS;

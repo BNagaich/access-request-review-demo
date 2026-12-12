@@ -5,7 +5,7 @@ const rows = (page: import('@playwright/test').Page) => page.getByTestId('queue-
 
 test.describe('Ticket distribution chart', () => {
   test('shows totals, count and percent labels, status bars in workflow order', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     await expect(page.getByTestId('dist-total')).toHaveText('12 tickets');
     const status = page.getByTestId('chart-status').locator('[role="button"]');
     await expect(status).toHaveCount(5);
@@ -18,7 +18,7 @@ test.describe('Ticket distribution chart', () => {
   });
 
   test('clicking a bar filters the table, chip and second click clear it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     await page.getByTestId('bar-update_access').click();
     await expect(rows(page)).toHaveCount(2);
     await expect(page.getByTestId('bar-update_access')).toHaveAttribute('aria-pressed', 'true');
@@ -37,7 +37,7 @@ test.describe('Ticket distribution chart', () => {
   });
 
   test('keyboard activation (Enter and Space) filters the same way', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     await page.getByTestId('bar-update_next_approver').focus();
     await page.keyboard.press('Enter');
     await expect(rows(page)).toHaveCount(1);
@@ -50,7 +50,7 @@ test.describe('Ticket distribution chart', () => {
   });
 
   test('counts update live after a scenario closes a ticket', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     await expect(page.getByTestId('bar-Closed incomplete')).toHaveAttribute('data-count', '0');
     await startScenario(page, 'manager-mismatch');
     await next(page, 'Identity checks');
@@ -65,7 +65,7 @@ test.describe('Ticket distribution chart', () => {
   });
 
   test('"Show as table" reveals the same numbers in a real table', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#/queue');
     const toggle = page.getByTestId('chart-status-table-toggle');
     await expect(page.getByTestId('chart-status-table')).toBeHidden();
     await toggle.click();

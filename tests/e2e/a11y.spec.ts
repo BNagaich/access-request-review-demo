@@ -18,7 +18,7 @@ function watchConsole(page: Page) {
   return errors;
 }
 
-const ROUTES = ['/#/queue', '/#/approvals', '/#/log', '/#/rules', '/#/rules?rule=R10', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
+const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference', '/#/reference?rule=R10', '/#/rules', '/#/assistant', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
 
 test.describe('Accessibility (axe) and console', () => {
   for (const route of ROUTES) {
@@ -46,7 +46,7 @@ test.describe('Accessibility (axe) and console', () => {
 
   test('narrow viewport (320px) has no horizontal page scroll', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    for (const route of ['/#/queue', '/#/ticket/REQ-1048', '/#/rules', '/#/log', '/#/approvals']) {
+    for (const route of ['/#/', '/#/queue', '/#/ticket/REQ-1048', '/#/reference', '/#/log', '/#/approvals', '/#/assistant']) {
       await page.goto(route);
       await expect(page.locator('main h1')).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

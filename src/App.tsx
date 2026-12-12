@@ -1,4 +1,4 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AnnouncerProvider, PickerProvider, StoreProvider } from './state/store';
 import { ActivityLogScreen } from './screens/ActivityLogScreen';
@@ -6,6 +6,8 @@ import { ApprovalDetailScreen, ApprovalsScreen } from './screens/ApprovalsScreen
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { QueueScreen } from './screens/QueueScreen';
 import { RulesScreen } from './screens/RulesScreen';
+import { DashboardScreen } from './screens/DashboardScreen';
+import { AssistantScreen } from './screens/AssistantScreen';
 import { TicketScreen } from './screens/TicketScreen';
 
 export function App() {
@@ -16,13 +18,15 @@ export function App() {
           <PickerProvider>
             <Layout>
               <Routes>
-                <Route path="/" element={<Navigate to="/queue" replace />} />
+                <Route path="/" element={<DashboardScreen />} />
                 <Route path="/queue" element={<QueueScreen />} />
                 <Route path="/ticket/:id" element={<TicketScreen />} />
                 <Route path="/approvals" element={<ApprovalsScreen />} />
                 <Route path="/approvals/:approvalId" element={<ApprovalDetailScreen />} />
                 <Route path="/log" element={<ActivityLogScreen />} />
-                <Route path="/rules" element={<RulesScreen />} />
+                <Route path="/reference" element={<RulesScreen />} />
+                <Route path="/rules" element={<RulesRedirect />} />
+                <Route path="/assistant" element={<AssistantScreen />} />
                 <Route path="*" element={<NotFoundScreen />} />
               </Routes>
             </Layout>
@@ -31,4 +35,10 @@ export function App() {
       </AnnouncerProvider>
     </StoreProvider>
   );
+}
+
+/** Old #/rules links keep working. */
+function RulesRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/reference${search}`} replace />;
 }
