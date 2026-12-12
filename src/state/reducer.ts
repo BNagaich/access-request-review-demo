@@ -227,7 +227,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       const item = t.approvals.find((a) => a.id === action.approvalId)!;
       if (item.status !== 'pending') reject(`${item.id} was already ${item.status}.`);
       if (t.state !== 'awaiting_approval') reject(`${t.id} is not waiting on approval.`);
-      const reason = action.reason?.trim();
+      const reason = action.reason?.trim().replace(/[.\s]+$/, '');
       if (action.decision === 'reject' && !reason) reject('A reason is required to reject.');
       const decided: ApprovalItem = { ...item, status: action.decision === 'approve' ? 'approved' : 'rejected', decidedAt: at, reason };
       let next: Ticket = { ...t, approvals: t.approvals.map((a) => (a.id === item.id ? decided : a)) };

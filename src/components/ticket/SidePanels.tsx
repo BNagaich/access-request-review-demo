@@ -81,7 +81,6 @@ export function HrComparison({ ticket, hr }: { ticket: Ticket; hr: HrRecord | un
               <th scope="col">Field</th>
               <th scope="col">Ticket</th>
               <th scope="col">HR system</th>
-              <th scope="col">Check</th>
             </tr>
           </thead>
           <tbody>
@@ -89,8 +88,9 @@ export function HrComparison({ ticket, hr }: { ticket: Ticket; hr: HrRecord | un
               <tr key={r.field}>
                 <th scope="row">{r.field}</th>
                 <td>{r.t}</td>
-                <td>{r.h}</td>
                 <td>
+                  {r.h}
+                  <br />
                   {r.same ? (
                     <span className="match">
                       <Icon name="check" />

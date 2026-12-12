@@ -299,8 +299,8 @@ dl.fields { margin: 0; display: grid; grid-template-columns: minmax(110px, 40%) 
 dl.fields dt { font-weight: 600; color: var(--c-text-muted); }
 dl.fields dd { margin: 0; overflow-wrap: anywhere; }
 .compare { table-layout: fixed; }
-.compare td, .compare th { padding: var(--s-1) var(--s-2); overflow-wrap: anywhere; }
-.compare th:first-child { width: 26%; }
+.compare td, .compare th { padding: var(--s-1) var(--s-2); overflow-wrap: break-word; }
+.compare th:first-child { width: 28%; }
 .mismatch { color: var(--c-fail); font-weight: 600; display: inline-flex; gap: var(--s-1); align-items: center; }
 .match { color: var(--c-pass); display: inline-flex; gap: var(--s-1); align-items: center; }
 .setby { font-size: var(--fs-sm); }
