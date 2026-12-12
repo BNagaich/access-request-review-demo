@@ -150,7 +150,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expectLog(page, id, ['R1 Request type corrected', 'Closed as complete']);
   });
 
-  test('10a. Billing group for another company — approved', async ({ page }) => {
+  test('10a. Billing group for another entity — approved', async ({ page }) => {
     const id = await startScenario(page, 'billing-group');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
@@ -173,7 +173,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expectLog(page, id, ['H3 Access necessity recorded', 'Sent for client team approval (H2', /H2 APR-\d+ approved/, 'Closed as complete']);
   });
 
-  test('10b. Billing group for another company — rejected', async ({ page }) => {
+  test('10b. Billing group for another entity — rejected', async ({ page }) => {
     const id = await startScenario(page, 'billing-group');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');

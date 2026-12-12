@@ -86,7 +86,7 @@ function TopBar({ nav }: { nav: NavState }) {
           </>
         }
       >
-        <p>This removes every ticket you created, every decision and every log entry, then restores the 12 seeded tickets. Pause processing is turned off.</p>
+        <p>This removes every ticket you created, every decision and every log entry, then puts the starting tickets and their two-week history back. Pause processing is turned off.</p>
         <p className="muted">All data is fictional and stored only in this browser.</p>
       </Dialog>
     </header>
@@ -123,10 +123,8 @@ function Sidebar({ nav }: { nav: NavState }) {
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
-      if (nav.drawer && nav.expanded) {
-        e.stopPropagation();
-        nav.close(true);
-      } else if (collapsed) setTipsOff(true);
+      // The drawer's own Escape handling lives in useNavState (window-level).
+      if (collapsed) setTipsOff(true);
     }
     if (e.key === 'Tab' && nav.drawer && nav.expanded) {
       const items = Array.from(navRef.current?.querySelectorAll<HTMLElement>('button, a') ?? []);
@@ -255,7 +253,7 @@ export function Layout({ children }: { children: ReactNode }) {
     // Move focus to the new page heading on route change.
     const t = window.setTimeout(() => {
       const h1 = document.querySelector<HTMLElement>('main h1');
-      if (h1 && !document.querySelector('dialog[open]')) {
+      if (h1 && !document.querySelector('dialog[open]') && !document.querySelector('#main-nav.is-drawer')) {
         h1.setAttribute('tabindex', '-1');
         h1.focus();
       }

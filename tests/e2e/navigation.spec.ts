@@ -71,6 +71,7 @@ test.describe('Collapsible navigation', () => {
     await menu.click();
     await expect(page.getByTestId('sidebar')).toHaveAttribute('data-state', 'drawer');
     await expect(page.getByTestId('nav-toggle')).toBeFocused();
+    await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
     await axeClean(page, 'drawer open');
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
     const inside = await page.evaluate(() => !!document.activeElement?.closest('#main-nav'));
@@ -78,6 +79,7 @@ test.describe('Collapsible navigation', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('sidebar')).toHaveCount(0);
     await expect(menu).toBeFocused();
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
     // Choosing a link closes the drawer and navigates.
     await menu.click();
     await page.getByRole('link', { name: 'Activity log' }).click();

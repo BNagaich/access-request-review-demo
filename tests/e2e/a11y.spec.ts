@@ -32,6 +32,31 @@ test.describe('Accessibility (axe) and console', () => {
     });
   }
 
+  test('every route with the sidebar collapsed to the icon rail', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => window.localStorage.setItem('the-doorman:nav', 'collapsed'));
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.getByTestId('sidebar')).toHaveAttribute('data-state', 'collapsed');
+      await axe(page, `${route} (collapsed nav)`);
+    }
+  });
+
+  test('every route at phone width with the navigation drawer open', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page.locator('main h1')).toBeVisible();
+      await page.getByTestId('nav-menu').click();
+      await expect(page.getByTestId('sidebar')).toHaveAttribute('data-state', 'drawer');
+      await axe(page, `${route} (drawer open)`);
+      await page.keyboard.press('Escape');
+    }
+  });
+
   test('dashboard charts, table views and queue chips', async ({ page }) => {
     await page.goto('/#/');
     await expect(page.getByTestId('chart-status')).toBeVisible();

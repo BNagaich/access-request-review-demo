@@ -1,4 +1,4 @@
-// Metadata for every decision. Shown on the Rules screen and in every "Why?" disclosure,
+// Metadata for every decision. Shown on the Reference screen (Rules tab) and in every "Why?" disclosure,
 // so both always read from the same source.
 import { SCENARIOS } from '../fixtures/scenarios';
 import type { RuleDefinition } from './types';

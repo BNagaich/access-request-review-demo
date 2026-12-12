@@ -72,5 +72,22 @@ export function useNavState(): NavState {
     if (returnFocus) window.setTimeout(() => menuButtonRef.current?.focus(), 0);
   }, []);
 
+  // While the drawer is open: Escape closes it from anywhere, and the page behind it is inert
+  // so keyboard and screen-reader focus can't wander behind the overlay.
+  const open = drawer && drawerOpen;
+  useEffect(() => {
+    if (!open) return;
+    const behind = Array.from(document.querySelectorAll<HTMLElement>('header.topbar, #main-content, .banner, .skip-link'));
+    behind.forEach((el) => el.setAttribute('inert', ''));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      behind.forEach((el) => el.removeAttribute('inert'));
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, close]);
+
   return { drawer, expanded, toggle, close, menuButtonRef, sidebarToggleRef };
 }
