@@ -1,7 +1,7 @@
 // Every rule from the specification as a pure function:
 //   (ticket, hrRecord, procurementDirectory) => { result, reason, inputs, outputs? }
 // The UI never re-implements any of this logic.
-import { UNKNOWN_TITLE_LIMIT, approvalLimitRow } from './data/approvalLimits';
+import { approvalLimitFor } from './data/approvalLimits';
 import { CLIENT_NAME, DEFAULT_LICENSE, entityByName } from './data/entities';
 import { contentGroupFor, countryGroupFor, newGroupId } from './data/groups';
 import { GENERIC_DEFAULT_ROLE, STANDARD_ROLES } from './data/roles';
@@ -181,22 +181,25 @@ export const R6: RuleFn = (_ticket, hr) => {
 export const R7: RuleFn = (_ticket, hr) => {
   const inputs = { Region: hr?.region ?? null, 'HR title': hr?.title ?? null };
   if (!hr) return { result: 'blocked', reason: 'Blocked: no HR record.', inputs };
-  const row = approvalLimitRow(hr.region, hr.title);
+  const { limit, currency, row } = approvalLimitFor(hr.region, hr.title);
   if (!row) {
     return {
       result: 'pass',
-      reason: `Title "${hr.title}" is not in the ${hr.region} approval-limit table, so the lowest limit (${UNKNOWN_TITLE_LIMIT}) applies.`,
+      reason: `“${hr.title}” does not start with a leadership title, so the approval limit is ${formatMoney(limit, currency)}.`,
       inputs,
-      outputs: { approvalLimit: UNKNOWN_TITLE_LIMIT, currency: null },
-      refs: [{ table: 'approval-limits', label: 'Approval limits (title not listed)' }],
+      outputs: { approvalLimit: limit, currency },
+      refs: [{ table: 'approval-limits', label: 'Approval limits (title gets 0)' }],
     };
   }
+  const same = hr.title.trim().toLowerCase() === row.title.toLowerCase();
   return {
     result: 'pass',
-    reason: `${hr.title} in ${hr.region} → approval limit ${formatMoney(row.limit, row.currency)}.`,
+    reason: same
+      ? `${row.title} in ${hr.region} → approval limit ${formatMoney(row.limit, row.currency)}.`
+      : `“${hr.title}” starts with ${row.title}, so in ${hr.region} the approval limit is ${formatMoney(row.limit, row.currency)}.`,
     inputs,
     outputs: { approvalLimit: row.limit, currency: row.currency },
-    refs: [{ table: 'approval-limits', rowId: row.id, label: `Approval limits: ${hr.region} ${hr.title}` }],
+    refs: [{ table: 'approval-limits', rowId: row.id, label: `Approval limits: ${hr.region} ${row.title}` }],
   };
 };
 

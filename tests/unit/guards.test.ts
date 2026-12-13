@@ -50,6 +50,14 @@ describe('approval limit guard', () => {
   it('unknown title allows nothing above 0', () => {
     expect(checkApprovalLimit('EMEA', 'Chief Wizard', 1)).not.toBeNull();
   });
+  it.each(['Analyst', 'Senior Analyst', 'Engineer', 'Coordinator', 'Project Manager'])('%s allows nothing above 0', (title) => {
+    expect(checkApprovalLimit('EMEA', title, 0)).toBeNull();
+    expect(checkApprovalLimit('EMEA', title, 5000)).toMatch(/exceeds the table value 0/);
+  });
+  it('a title starting with a leadership word uses that row', () => {
+    expect(checkApprovalLimit('NA', 'Director, Finance', 100000)).toBeNull();
+    expect(checkApprovalLimit('NA', 'Director, Finance', 100001)).toMatch(/exceeds/);
+  });
   it('the limit is per region: an NA Director limit is too high for LATAM', () => {
     expect(checkApprovalLimit('LATAM', 'Director', 100000)).toMatch(/exceeds/);
   });

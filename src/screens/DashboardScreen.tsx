@@ -10,7 +10,7 @@ import { getDefinition } from '../rules/definitions';
 import { computeDistribution } from '../state/distribution';
 import type { QueueStatus } from '../state/machine';
 import {
-  closeReasonBuckets, computeKpis, doorLine, greeting, nextTicketToWork, oldestPending, queueLink, ruleChecks,
+  RULE_CHECK_COLUMNS, closeReasonBuckets, computeKpis, doorLine, greeting, nextTicketToWork, oldestPending, queueLink, ruleChecks,
 } from '../state/metrics';
 import { usePicker, useStore } from '../state/store';
 
@@ -162,15 +162,26 @@ export function DashboardScreen() {
 
       <section className="card" aria-labelledby="checks-h" data-testid="rule-checks">
         <h2 id="checks-h">Rule checks</h2>
-        <p className="small muted">How often each rule passed or failed across every ticket, for the stages each ticket has reached. Most failures first.</p>
-        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="checks-h">
+        <p className="small muted" id="checks-desc">
+          Every rule across all {tickets.length} tickets, for the stages each ticket has reached. R1 runs on every ticket; later rules only on tickets that got that far. Most failures first.
+        </p>
+        <dl className="legend small" data-testid="rule-checks-legend">
+          <div><dt>Checked</dt><dd>{RULE_CHECK_COLUMNS.checked}</dd></div>
+          <div><dt>Passed</dt><dd>{RULE_CHECK_COLUMNS.passed}</dd></div>
+          <div><dt>Failed</dt><dd>{RULE_CHECK_COLUMNS.failed}</dd></div>
+          <div><dt>Pending</dt><dd>{RULE_CHECK_COLUMNS.pending}</dd></div>
+          <div><dt>Fired</dt><dd>{RULE_CHECK_COLUMNS.fired}</dd></div>
+        </dl>
+        <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="checks-h" aria-describedby="checks-desc">
           <table>
             <thead>
               <tr>
                 <th scope="col">Rule</th>
+                <th scope="col" className="num-cell">Checked</th>
                 <th scope="col" className="num-cell">Passed</th>
                 <th scope="col" className="num-cell" aria-sort="descending">Failed</th>
-                <th scope="col" className="num-cell">Needs action</th>
+                <th scope="col" className="num-cell">Pending</th>
+                <th scope="col" className="num-cell">Fired</th>
               </tr>
             </thead>
             <tbody>
@@ -181,9 +192,11 @@ export function DashboardScreen() {
                       {r.id} · {getDefinition(r.id).name}
                     </Link>
                   </th>
-                  <td className="num-cell">{r.passed}</td>
-                  <td className="num-cell">{r.failed}</td>
-                  <td className="num-cell">{r.needsAction}</td>
+                  <td className="num-cell" data-col="checked">{r.checked}</td>
+                  <td className="num-cell" data-col="passed">{r.passed}</td>
+                  <td className="num-cell" data-col="failed">{r.failed}</td>
+                  <td className="num-cell" data-col="pending">{r.pending}</td>
+                  <td className="num-cell" data-col="fired">{r.id === 'R5' ? r.fired : '—'}</td>
                 </tr>
               ))}
             </tbody>

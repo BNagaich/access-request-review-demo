@@ -1,6 +1,7 @@
 // Metadata for every decision. Shown on the Reference screen (Rules tab) and in every "Why?" disclosure,
 // so both always read from the same source.
 import { SCENARIOS } from '../fixtures/scenarios';
+import { APPROVAL_LIMIT_RULE_TEXT } from './data/approvalLimits';
 import type { RuleDefinition } from './types';
 
 type Def = Omit<RuleDefinition, 'scenarios' | 'exampleTicketId'>;
@@ -12,7 +13,7 @@ const DEFS: Def[] = [
   { id: 'R4', name: 'Manager has an active procurement account', kind: 'Rule', description: "The requester's manager must have an active account in the procurement system. Fail → R5.", inputs: ['Manager', 'Manager procurement account'], outputs: ['Pass / fail'] },
   { id: 'R5', name: 'Close on failed identity check', kind: 'Rule', description: 'If R2, R3 or R4 fails, the ticket is set to "Closed incomplete" with a template comment telling the user what to fix: get added to the HR system, correct the manager, or have the manager request a procurement account. The specialist confirms the close.', inputs: ['Results of R2, R3, R4'], outputs: ['Template comment', 'Closed incomplete'] },
   { id: 'R6', name: 'Login name', kind: 'Rule', description: 'Legal first name + "." + last name, from the HR record. Lowercase; accents removed; spaces and apostrophes removed; hyphens kept.', inputs: ['Legal first name', 'Last name'], outputs: ['Login name'] },
-  { id: 'R7', name: 'Approval limit', kind: 'Rule', description: "Looked up from the user's region and HR title in the approval-limit table, in the region's policy currency. A title missing from the table gets 0. The limit can never exceed the table value.", inputs: ['Region', 'HR title'], outputs: ['Approval limit'] },
+  { id: 'R7', name: 'Approval limit', kind: 'Rule', description: `Looked up from the user's region and HR title in the approval-limit table, in the region's policy currency. ${APPROVAL_LIMIT_RULE_TEXT}`, inputs: ['Region', 'HR title'], outputs: ['Approval limit'] },
   { id: 'R8', name: 'Standard roles', kind: 'Rule', description: 'Grant the standard role from the role table and remove the generic default role.', inputs: ['Entity'], outputs: ['Role granted', 'Role removed'] },
   { id: 'R9', name: 'Default license and access restriction', kind: 'Rule', description: "Purchasing license only; access restricted to the user's chart of accounts.", inputs: ['Entity', 'Chart of accounts'], outputs: ['License', 'Access restriction'] },
   { id: 'R10', name: 'Content group and billing scope by region', kind: 'Rule', description: "Set by the user's legal entity. EMEA entities: content group matched to the user's department. Other entities: restricted by chart of accounts (NA, LATAM), or one billing security group covering the whole country (APAC).", inputs: ['Entity', 'Department', 'Country'], outputs: ['Content group or billing scope'] },

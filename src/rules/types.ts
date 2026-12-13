@@ -157,7 +157,11 @@ export type DecisionStatus =
   | 'needs_action'
   | 'waiting'
   | 'blocked'
-  | 'not_applicable';
+  | 'not_applicable'
+  /** Closed tickets only: an action rule (R5) acted and closed the ticket. */
+  | 'fired'
+  /** Closed tickets only: a step that was never done before the ticket closed. */
+  | 'not_done';
 
 export type InputValue = string | number | boolean | null | string[];
 

@@ -12,11 +12,14 @@ test.describe('Assistant', () => {
   test('check a ticket: the imported record shows its inconsistencies, with rule links', async ({ page }) => {
     await page.goto('/#/assistant/check');
     await page.getByTestId('check-ticket-select').selectOption('REQ-1029');
-    await expect(page.getByTestId('check-headline')).toContainText('3 inconsistencies found');
+    await expect(page.getByTestId('check-headline')).toContainText('4 inconsistencies found');
+    await expect(page.getByTestId('check-headline')).toContainText('0 items need a person');
     const inc = page.getByTestId('check-inconsistencies');
     await expect(inc).toContainText('without the request comment');
     await expect(inc).toContainText('without the SSO dashboard group-add request');
     await expect(inc).toContainText('HM_CATALOG_EDITOR was granted without an approved H1 item');
+    await expect(inc).toContainText('R7 allows 0 EUR for “Senior Analyst” in EMEA');
+    await expect(page.getByTestId('check-human')).toContainText('Nothing is waiting on a person.');
     await expect(page.getByTestId('check-next')).toContainText('can’t be reopened');
     await expect(page.getByTestId('live-region')).toContainText('Check finished. REQ-1029');
     await inc.getByRole('link', { name: 'H1', exact: true }).click();
@@ -79,7 +82,7 @@ test.describe('Assistant', () => {
     await tabTo(page, 'ask-input');
     await page.keyboard.type('limit for a Philippines senior analyst');
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('ask-entry').first()).toContainText('The approval limit for a Senior Analyst in APAC is 4,000 USD (R7).');
+    await expect(page.getByTestId('ask-entry').first()).toContainText('“Senior Analyst” does not start with a leadership title, so R7 sets the limit to 0 USD in APAC.');
     await expect(page.getByTestId('ask-input')).toBeFocused();
     await tabTo(page, 'suggest-1');
     await page.keyboard.press('Enter');

@@ -275,9 +275,14 @@ button.step-inner:hover { border-color: var(--c-accent); }
 .step-name { font-weight: 700; }
 .step-state { font-size: var(--fs-sm); display: inline-flex; gap: var(--s-1); align-items: center; font-weight: 600; }
 .step-state.s-passed { color: var(--c-pass); }
+.step-state.s-ready { color: var(--c-accent); }
 .step-state.s-needs_action { color: var(--c-action); }
-.step-state.s-blocked { color: var(--c-fail); }
-.step-state.s-skipped, .step-state.s-not_started { color: var(--c-text-muted); }
+.step-state.s-waiting { color: var(--c-wait); }
+.step-state.s-blocked, .step-state.s-stopped { color: var(--c-fail); }
+.step-state.s-not_needed, .step-state.s-not_reached, .step-state.s-not_started { color: var(--c-text-muted); }
+/* A closed ticket has no current stage: the stage it stopped at is marked, not highlighted as current. */
+.step.is-stopped .step-inner { border-style: dashed; border-color: var(--c-fail); }
+.step.is-not_needed .step-inner, .step.is-not_reached .step-inner { background: var(--c-surface-2); }
 @media (max-width: 900px) {
   .stepper ol { grid-auto-flow: row; grid-auto-columns: auto; }
 }
@@ -457,6 +462,11 @@ dialog::backdrop { background: rgba(43, 36, 32, 0.5); }
 .pending-list li { display: flex; flex-direction: column; padding: var(--s-2) 0; border-bottom: 1px solid var(--c-border); }
 .pending-list li:last-child { border-bottom: 0; }
 .queue-summary { margin: 0 0 var(--s-3); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); margin: 0 0 var(--s-2); color: var(--c-text-muted); }
+.legend div { display: flex; gap: var(--s-1); }
+.legend dt { font-weight: 700; color: var(--c-text); }
+.legend dt::after { content: ':'; }
+.legend dd { margin: 0; }
 
 /* ---------- Tabs and reference tables ---------- */
 .tablist { display: flex; flex-wrap: wrap; gap: var(--s-1); border-bottom: 1px solid var(--c-border); margin-bottom: var(--s-3); }

@@ -33,20 +33,25 @@ test.describe('Reference', () => {
     await expect(page.getByRole('tabpanel')).toBeFocused();
   });
 
-  test('approval limits: search, row count, sort with aria-sort, zero-title note', async ({ page }) => {
+  test('approval limits: search, row count, sort with aria-sort, leadership-title note', async ({ page }) => {
     await page.goto('/#/reference/approval-limits');
-    await expect(page.getByTestId('ref-count')).toHaveText('Showing 28 of 28 rows');
-    await expect(page.getByTestId('ref-note')).toContainText('gets an approval limit of 0');
+    await expect(page.getByTestId('ref-count')).toHaveText('Showing 24 of 24 rows');
+    await expect(page.getByTestId('ref-note')).toContainText('Only titles that start with a leadership word');
+    await expect(page.getByTestId('ref-note')).toContainText('“Project Manager”');
+    await expect(page.getByTestId('ref-row-NA-Admin-Assistant')).toContainText('Exactly “Admin Assistant”');
+    await expect(page.getByTestId('ref-row-NA-Manager')).toContainText('Titles starting with “Manager”');
+    await page.getByTestId('ref-search').fill('analyst');
+    await expect(page.getByTestId('ref-count')).toHaveText('Showing 0 of 24 rows');
     await page.getByTestId('ref-search').fill('director');
-    await expect(page.getByTestId('ref-count')).toHaveText('Showing 4 of 28 rows');
+    await expect(page.getByTestId('ref-count')).toHaveText('Showing 8 of 24 rows');
     await page.getByTestId('sort-limit').click();
     await expect(page.locator('th', { has: page.getByTestId('sort-limit') })).toHaveAttribute('aria-sort', 'ascending');
     await expect(page.locator('tbody tr').first()).toContainText('60,000');
     await page.getByTestId('sort-limit').click();
     await expect(page.locator('th', { has: page.getByTestId('sort-limit') })).toHaveAttribute('aria-sort', 'descending');
-    await expect(page.locator('tbody tr').first()).toContainText('100,000');
+    await expect(page.locator('tbody tr').first()).toContainText('150,000');
     await page.getByTestId('ref-search').fill('nothing-like-this');
-    await expect(page.getByTestId('ref-count')).toHaveText('Showing 0 of 28 rows');
+    await expect(page.getByTestId('ref-count')).toHaveText('Showing 0 of 24 rows');
   });
 
   test('companies, roles, groups and templates render from the data files', async ({ page }) => {
@@ -64,16 +69,29 @@ test.describe('Reference', () => {
   });
 
   test('a Why? link opens the exact Reference row, highlighted', async ({ page }) => {
+    // Imani Castellanos is a Manager in NA, so R7 links to that row.
+    await startScenario(page, 'extra-role');
+    await next(page, 'Identity checks');
+    await next(page, 'Account setup');
+    await expect(page.getByTestId('preview-approval-limit')).toContainText('25,000 USD');
+    await page.getByTestId('why-R7').locator('summary').click();
+    await page.getByTestId('why-R7').getByTestId('why-ref-approval-limits').click();
+    await expect(page).toHaveURL(/#\/reference\/approval-limits\?row=NA-Manager/);
+    const row = page.getByTestId('ref-row-NA-Manager');
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await expect(row).toContainText('(linked from the ticket)');
+    await expect(row).toContainText('25,000');
+  });
+
+  test('an individual contributor gets 0 and the Why? link opens the table note', async ({ page }) => {
     await startScenario(page, 'new-access-pass');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
+    await expect(page.getByTestId('decision-R7')).toContainText('“Analyst” does not start with a leadership title, so the approval limit is 0 EUR.');
     await page.getByTestId('why-R7').locator('summary').click();
     await page.getByTestId('why-R7').getByTestId('why-ref-approval-limits').click();
-    await expect(page).toHaveURL(/#\/reference\/approval-limits\?row=EMEA-Analyst/);
-    const row = page.getByTestId('ref-row-EMEA-Analyst');
-    await expect(row).toHaveAttribute('aria-current', 'true');
-    await expect(row).toContainText('(linked from the ticket)');
-    await expect(row).toContainText('2,500');
+    await expect(page).toHaveURL(/#\/reference\/approval-limits$/);
+    await expect(page.getByTestId('ref-note')).toBeVisible();
     await page.goBack();
     await page.getByTestId('why-R10').locator('summary').click();
     await page.getByTestId('why-R10').getByTestId('why-ref-groups').click();

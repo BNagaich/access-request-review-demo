@@ -9,6 +9,8 @@ const DECISION: Record<DecisionStatus, { text: string; icon: IconName; tone: str
   waiting: { text: 'Waiting on client team', icon: 'clock', tone: 'tone-wait' },
   blocked: { text: 'Blocked', icon: 'lock', tone: 'tone-blocked' },
   not_applicable: { text: 'Not needed', icon: 'skip', tone: 'tone-neutral' },
+  fired: { text: 'Done — closed incomplete', icon: 'check', tone: 'tone-neutral' },
+  not_done: { text: 'Not done', icon: 'alert', tone: 'tone-fail' },
 };
 
 export function DecisionPill({ status }: { status: DecisionStatus }) {

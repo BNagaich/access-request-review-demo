@@ -13,7 +13,7 @@ import { formatAge } from '../components/format';
 import { usePageTitle } from '../components/usePageTitle';
 import { getScenario } from '../fixtures/scenarios';
 import { CLOSE_REASONS } from '../rules/closeReasons';
-import { currentStage, evaluateStage, isClosed, stageStatuses, visibleStages } from '../rules/process';
+import { NEXT_STAGE, STAGES, currentStage, evaluateStage, isClosed, isReachedStatus, stageStatuses } from '../rules/process';
 import { effectiveType } from '../rules/rules';
 import { REQUEST_LABELS, type StageId } from '../rules/types';
 import { ruleContext, previewFor } from '../state/context';
@@ -22,7 +22,7 @@ import { queueStatus } from '../state/machine';
 import { useAnnounce, useStore } from '../state/store';
 import { NotFoundScreen } from './NotFoundScreen';
 
-const NEXT_TITLE: Partial<Record<StageId, string>> = { intake: 'Identity checks', identity: 'Account setup', setup: 'Finish', approvals: 'Account setup' };
+const stageTitle = (id: StageId) => STAGES.find((s) => s.id === id)!.title;
 
 export function TicketScreen() {
   const { id = '' } = useParams();
@@ -39,17 +39,21 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
   const ticket = state.tickets[ticketId];
   const { hr, dir } = ruleContext(ticket);
   const scenario = getScenario(ticket.scenarioId);
-  const stages = visibleStages(ticket);
+  const stages = STAGES;
   const cur = currentStage(ticket);
   const curIdx = stages.findIndex((s) => s.id === cur);
+  const statuses = useMemo(() => stageStatuses(ticket, hr, dir), [ticket, hr, dir]);
+  const reached = stages.filter((s) => isReachedStatus(statuses[s.id]));
   const [viewing, setViewing] = useState<StageId>(cur);
-  const shown = stages.some((s) => s.id === viewing) ? viewing : cur;
+  const shown = reached.some((s) => s.id === viewing) ? viewing : cur;
   const shownIdx = stages.findIndex((s) => s.id === shown);
+  const reachedIdx = reached.findIndex((s) => s.id === shown);
+  const prevStage = reachedIdx > 0 ? reached[reachedIdx - 1] : undefined;
+  const nextReached = reachedIdx >= 0 && reachedIdx < reached.length - 1 ? reached[reachedIdx + 1] : undefined;
   const closed = isClosed(ticket);
   const readOnly = closed || shown !== cur;
   const ev = useMemo(() => evaluateStage(shown, ticket, hr, dir), [shown, ticket, hr, dir]);
   const curEv = useMemo(() => evaluateStage(cur, ticket, hr, dir), [cur, ticket, hr, dir]);
-  const statuses = useMemo(() => stageStatuses(ticket, hr, dir), [ticket, hr, dir]);
   const preview = useMemo(() => previewFor(ticket), [ticket]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const prevCur = useRef(cur);
@@ -90,7 +94,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
   const nextEnabled = canAdvanceHere && !nextReason && !state.paused;
   const actions = readOnly ? [] : ev.actions;
   const primaryIndex = nextEnabled ? -1 : actions.findIndex((a) => a.enabled && a.action.type !== 'close_incomplete');
-  const showPreview = stages.findIndex((s) => s.id === 'setup') <= curIdx || (closed && ticket.closedAtStage !== 'intake' && ticket.closedAtStage !== 'identity');
+  const showPreview = isReachedStatus(statuses.setup);
   const guide = scenario && !readOnly ? guideFor(ticket, curEv, scenario) : scenario && closed ? guideFor(ticket, curEv, scenario) : undefined;
   const pendingApproval = ticket.approvals.find((a) => a.status === 'pending');
 
@@ -143,7 +147,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
             </span>
           </p>
         )}
-        <Stepper stages={stages} statuses={statuses} current={cur} viewing={shown} reachedIndex={curIdx} onView={view} />
+        <Stepper stages={stages} statuses={statuses} current={closed ? undefined : cur} viewing={shown} onView={view} />
       </div>
 
       <div className={`workspace ${guide ? '' : 'no-guide'}`}>
@@ -183,21 +187,21 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
             <HumanActions key={`${shown}-${ticket.state}`} ticket={ticket} actions={actions} scenario={scenario} primaryIndex={primaryIndex} />
 
             <div className="stage-footer">
-              {shownIdx > 0 ? (
-                <ActionButton ignorePause icon="arrowLeft" onClick={() => view(stages[shownIdx - 1].id)} data-testid="back-stage">
-                  Back: {stages[shownIdx - 1].title}
+              {prevStage ? (
+                <ActionButton ignorePause icon="arrowLeft" onClick={() => view(prevStage.id)} data-testid="back-stage">
+                  Back: {prevStage.title}
                 </ActionButton>
               ) : (
                 <span />
               )}
-              {readOnly && shownIdx < curIdx ? (
-                <ActionButton ignorePause onClick={() => view(stages[shownIdx + 1].id)} data-testid="forward-stage">
-                  Forward: {stages[shownIdx + 1].title}
+              {readOnly && nextReached ? (
+                <ActionButton ignorePause onClick={() => view(nextReached.id)} data-testid="forward-stage">
+                  Forward: {nextReached.title}
                   <Icon name="arrowRight" />
                 </ActionButton>
-              ) : canAdvanceHere ? (
+              ) : canAdvanceHere && NEXT_STAGE[cur] ? (
                 <ActionButton variant={nextEnabled ? 'primary' : 'secondary'} disabledReason={nextReason} onClick={dispatchAdvance} data-testid="next-stage">
-                  Next stage: {NEXT_TITLE[cur] ?? ''}
+                  Next stage: {stageTitle(NEXT_STAGE[cur]!)}
                   <Icon name="arrowRight" />
                 </ActionButton>
               ) : (

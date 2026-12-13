@@ -1,7 +1,7 @@
 // The Reference screen's tables, built directly from the data files the rules engine reads.
 // Nothing here holds its own numbers: every row is mapped from src/rules/data/*.ts, and each
 // table exposes the exact array it was built from (`source`) so a test can prove it.
-import { APPROVAL_LIMIT_ROWS, UNKNOWN_TITLE_LIMIT } from './data/approvalLimits';
+import { APPROVAL_LIMIT_ROWS, APPROVAL_LIMIT_RULE_TEXT } from './data/approvalLimits';
 import { COMMENT_TEMPLATES } from './data/commentTemplates';
 import { ENTITIES, SCOPE_METHOD_LABELS, entityByCode } from './data/entities';
 import { GROUPS } from './data/groups';
@@ -56,14 +56,15 @@ export const REFERENCE_TABLES: Record<RefTable['id'], RefTable> = {
     id: 'approval-limits',
     title: 'Approval limits',
     description: "R7 looks up the user's region and HR title. Each region approves in one policy currency.",
-    note: `A title that is not in this table for the user's region gets an approval limit of ${UNKNOWN_TITLE_LIMIT}. The limit can never exceed the table value.`,
+    note: APPROVAL_LIMIT_RULE_TEXT,
     columns: [
       { key: 'region', label: 'Region' },
       { key: 'title', label: 'Title' },
+      { key: 'match', label: 'Applies to' },
       { key: 'limit', label: 'Limit', numeric: true },
       { key: 'currency', label: 'Currency' },
     ],
-    rows: APPROVAL_LIMIT_ROWS.map((r) => ({ id: r.id, cells: { region: r.region, title: r.title, limit: r.limit, currency: r.currency } })),
+    rows: APPROVAL_LIMIT_ROWS.map((r) => ({ id: r.id, cells: { region: r.region, title: r.title, match: r.match === 'exact' ? `Exactly “${r.title}”` : `Titles starting with “${r.title}”`, limit: r.limit, currency: r.currency } })),
     source: APPROVAL_LIMIT_ROWS,
   },
   companies: {

@@ -12,7 +12,7 @@ test.describe('Guided scenarios (mouse)', () => {
     for (const r of ['R2', 'R3', 'R4']) await expect(page.getByTestId(`decision-${r}`)).toHaveAttribute('data-status', 'pass');
     await next(page, 'Account setup');
     await expect(page.getByTestId('preview-login-name')).toContainText('jordan.ellery');
-    await expect(page.getByTestId('preview-approval-limit')).toContainText('2,500 EUR');
+    await expect(page.getByTestId('preview-approval-limit')).toContainText('0 EUR'); // Analyst: individual contributor
     await next(page, 'Finish');
     await expect(page.getByTestId('close-complete')).toHaveAttribute('aria-disabled', 'true');
     await finishComplete(page, { groupAdd: 'supervisor' });

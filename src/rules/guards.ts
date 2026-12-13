@@ -1,6 +1,6 @@
 // Guards enforced by the reducer (not just the UI). Each returns an error message or null.
 import { approvalFor, F1, needsDashboardGroup } from './rules';
-import { UNKNOWN_TITLE_LIMIT, approvalLimitRow } from './data/approvalLimits';
+import { approvalLimitFor } from './data/approvalLimits';
 import { STANDARD_ROLES } from './data/roles';
 import type { AccountPreview } from './process';
 import type { Region, Ticket } from './types';
@@ -23,7 +23,7 @@ export function checkGroupAdd(ticket: Ticket, groups: string[], defaultGroups: s
 
 /** Approval limit can never exceed the table value for the title. */
 export function checkApprovalLimit(region: Region, title: string, limit: number): string | null {
-  const max = approvalLimitRow(region, title)?.limit ?? UNKNOWN_TITLE_LIMIT;
+  const max = approvalLimitFor(region, title).limit;
   return limit > max ? `Guard: approval limit ${limit} exceeds the table value ${max} for ${region} "${title}".` : null;
 }
 

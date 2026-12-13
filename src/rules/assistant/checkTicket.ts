@@ -2,7 +2,8 @@
 // Every line cites the rule it came from. No AI: it re-runs the same rule functions and guards.
 import { checkApprovalLimit, checkGroupAdd, checkRoleGrant } from '../guards';
 import { STAGES, currentStage, evaluateStage, isClosed, type AvailableAction } from '../process';
-import { F1, R10, effectiveType, findAccount, needsDashboardGroup } from '../rules';
+import { F1, R10, effectiveType, findAccount, formatMoney, needsDashboardGroup } from '../rules';
+import { approvalLimitFor } from '../data/approvalLimits';
 import { REQUEST_LABELS, type HrRecord, type ProcurementDirectory, type RefLink, type StageId, type Ticket } from '../types';
 
 export interface CheckLine {
@@ -51,6 +52,7 @@ export function checkTicket(ticket: Ticket, hr: HrRecord | undefined, dir: Procu
   // Closed tickets: only the stages they went through. Open tickets: every stage, later ones marked.
   const stages = isClosed(ticket) ? ORDER.slice(0, curIdx + 1) : ORDER;
 
+  const undone: CheckLine[] = [];
   for (const stage of stages) {
     const later = ORDER.indexOf(stage) > curIdx;
     const title = STAGES.find((s) => s.id === stage)!.title;
@@ -58,8 +60,10 @@ export function checkTicket(ticket: Ticket, hr: HrRecord | undefined, dir: Procu
       const r = row.result;
       if (r.result === 'not_applicable') continue;
       const line: CheckLine = { ruleId: row.id, stage, later, text: `${row.name}: ${r.reason}${later ? ` (later, at ${title})` : ''}`, refs: [ruleRef(row.id), ...(r.refs ?? [])] };
-      if (r.result === 'pass') report.passes.push(line);
+      if (r.result === 'pass' || r.result === 'fired') report.passes.push(line);
       else if (r.result === 'fail' || r.result === 'blocked') report.fails.push(line);
+      // A closed ticket can't still need a person: anything left undone is an inconsistency (below).
+      else if (r.result === 'not_done') undone.push(line);
       else report.human.push(line);
     }
   }
@@ -89,8 +93,18 @@ export function checkTicket(ticket: Ticket, hr: HrRecord | undefined, dir: Procu
       if (checkGroupAdd(ticket, ticket.granted.groups, defaults)) flag('H2', `A group beyond the R10 default was added without an approved H2 item (${ticket.granted.groups.filter((g) => !defaults.includes(g)).join(', ')}).`);
       if (hr && ticket.granted.approvalLimit !== undefined) {
         const err = checkApprovalLimit(hr.region, hr.title, ticket.granted.approvalLimit);
-        if (err) flag('R7', `Approval limit ${ticket.granted.approvalLimit} is above the table value for a ${hr.region} ${hr.title}.`);
+        if (err) {
+          const allowed = approvalLimitFor(hr.region, hr.title);
+          flag('R7', `Approval limit ${formatMoney(ticket.granted.approvalLimit, allowed.currency)} was granted, but R7 allows ${formatMoney(allowed.limit, allowed.currency)} for “${hr.title}” in ${hr.region}.`);
+        }
       }
+    }
+  }
+
+  // Steps never done before closing that no check above already explains.
+  for (const line of undone) {
+    if (!report.inconsistencies.some((i) => i.ruleId === line.ruleId)) {
+      report.inconsistencies.push({ ...line, text: `${line.text.replace(/^[^:]+: /, '')}` });
     }
   }
 

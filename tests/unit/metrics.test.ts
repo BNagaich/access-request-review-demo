@@ -4,6 +4,8 @@ import {
   closeReasonBuckets, computeKpis, doorLine, greeting, isSameLocalDay, oldestPending, queueSummary, reachedStages, ruleChecks,
 } from '../../src/state/metrics';
 import { buildInitialState } from '../../src/state/seed';
+import { ruleContext } from '../../src/state/context';
+import { R5 } from '../../src/rules/rules';
 
 const NOW = new Date(2026, 11, 11, 15, 0, 0); // 11 Dec 2026, 15:00 local
 const seeded = () => Object.values(buildInitialState(NOW).tickets);
@@ -84,9 +86,39 @@ describe('rule checks', () => {
     expect(byId.R4.failed).toBe(1);
     expect(byId.R2.failed).toBe(1);
     expect(byId.R12.failed).toBe(1);
-    expect([byId.R1.passed, byId.R1.needsAction]).toEqual([24, 1]); // REQ-1050 still needs its type corrected
+    expect([byId.R1.passed, byId.R1.pending]).toEqual([24, 1]); // REQ-1050 still needs its type corrected
     expect(rows.every((r, i) => i === 0 || rows[i - 1].failed >= r.failed)).toBe(true);
     expect(rows.find((r) => r.id === 'H1')).toBeUndefined();
+  });
+  it('reconciles with the ticket counts', () => {
+    const tickets = seeded();
+    const rows = Object.fromEntries(ruleChecks(tickets).map((r) => [r.id, r]));
+    // Every row adds up.
+    for (const r of Object.values(rows)) expect(r.passed + r.failed + r.pending + r.fired, r.id).toBe(r.checked);
+    // R1 runs on every ticket.
+    expect(rows.R1.checked).toBe(tickets.length);
+    // Identity rules run on every ticket that reached identity checks; R3 and R4 skip tickets with no HR record.
+    const reachedIdentity = tickets.filter((t) => reachedStages(t).includes('identity'));
+    expect(rows.R2.checked).toBe(reachedIdentity.length);
+    // R5 fired exactly once per ticket it closed, and is pending on open tickets with a failed identity check.
+    const r5Reasons = ['no_hr_record', 'manager_mismatch', 'manager_no_account'];
+    const closedByR5 = tickets.filter((t) => t.state === 'closed_incomplete' && r5Reasons.includes(t.closeReason!));
+    expect(rows.R5.fired).toBe(closedByR5.length);
+    const failingAtIdentity = tickets.filter((t) => {
+      const { hr, dir } = ruleContext(t);
+      return t.state === 'identity_check' && R5(t, hr, dir).result === 'needs_action';
+    });
+    expect(rows.R5.pending).toBe(failingAtIdentity.length);
+    expect(rows.R5.checked).toBe(closedByR5.length + failingAtIdentity.length);
+    // Every closed-incomplete ticket is explained: by R5 firing, by R11/R12 failing, or by a client-team rejection.
+    const closedIncomplete = tickets.filter((t) => t.state === 'closed_incomplete');
+    const byReason = (k: string) => closedIncomplete.filter((t) => t.closeReason === k).length;
+    expect(rows.R5.fired + byReason('department_mismatch') + byReason('next_approver_mismatch') + byReason('rejected_by_client_team')).toBe(closedIncomplete.length);
+    expect(rows.R12.failed).toBeGreaterThanOrEqual(byReason('department_mismatch'));
+    // Nothing on a closed ticket counts as pending.
+    const openOnly = ruleChecks(tickets.filter((t) => t.state !== 'closed_complete' && t.state !== 'closed_incomplete'));
+    const all = ruleChecks(tickets);
+    expect(all.reduce((n, r) => n + r.pending, 0)).toBe(openOnly.reduce((n, r) => n + r.pending, 0));
   });
   it('only counts stages a ticket has reached', () => {
     const t = { state: 'open' } as Ticket;

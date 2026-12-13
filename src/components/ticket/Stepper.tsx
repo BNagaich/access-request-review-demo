@@ -1,25 +1,29 @@
 import type { StageId } from '../../rules/types';
-import { STAGE_STATUS_TEXT, type StageStatus } from '../../rules/process';
+import { isReachedStatus, stageStatusText, type StageStatus } from '../../rules/process';
 import { Icon, type IconName } from '../Icon';
 
-const ICON: Record<StageStatus, IconName> = {
+export const STAGE_ICON: Record<StageStatus, IconName> = {
   not_started: 'circle',
-  passed: 'check',
+  ready: 'arrowRight',
   needs_action: 'alert',
+  waiting: 'clock',
   blocked: 'x',
-  skipped: 'skip',
+  passed: 'check',
+  stopped: 'x',
+  not_reached: 'circle',
+  not_needed: 'skip',
 };
 
 interface Props {
   stages: { id: StageId; title: string; summary: string }[];
   statuses: Record<StageId, StageStatus>;
-  current: StageId;
+  /** The stage the ticket is in; undefined once the ticket is closed (nothing is current). */
+  current: StageId | undefined;
   viewing: StageId;
-  reachedIndex: number;
   onView: (id: StageId) => void;
 }
 
-export function Stepper({ stages, statuses, current, viewing, reachedIndex, onView }: Props) {
+export function Stepper({ stages, statuses, current, viewing, onView }: Props) {
   return (
     <nav className="stepper" aria-label="Stages" data-testid="stepper">
       <ol>
@@ -29,29 +33,24 @@ export function Stepper({ stages, statuses, current, viewing, reachedIndex, onVi
             <>
               <span className="step-num">Stage {i + 1} of {stages.length}</span>
               <span className="step-name">{s.title}</span>
-              <span className={`step-state s-${status}`}>
-                <Icon name={ICON[status]} />
-                {STAGE_STATUS_TEXT[status]}
+              <span className={`step-state s-${status}`} data-testid={`step-status-${s.id}`}>
+                <Icon name={STAGE_ICON[status]} />
+                {stageStatusText(s.id, status)}
               </span>
             </>
           );
-          const reachable = i <= reachedIndex || (s.id === 'approvals' && statuses.approvals !== 'skipped' && statuses.approvals !== 'not_started');
+          const reachable = isReachedStatus(status);
           return (
-            <li key={s.id} className="step" aria-current={s.id === current ? 'step' : undefined} data-testid={`step-${s.id}`} data-status={status}>
+            <li key={s.id} className={`step is-${status}`} aria-current={s.id === current ? 'step' : undefined} data-testid={`step-${s.id}`} data-status={status}>
               {reachable ? (
-                <button
-                  type="button"
-                  className={`step-inner ${viewing === s.id ? 'viewing' : ''}`}
-                  onClick={() => onView(s.id)}
-                  aria-pressed={viewing === s.id}
-                >
+                <button type="button" className={`step-inner ${viewing === s.id ? 'viewing' : ''}`} onClick={() => onView(s.id)} aria-pressed={viewing === s.id}>
                   {label}
                   <span className="visually-hidden">{viewing === s.id ? ' (shown)' : s.id === current ? ' (show current stage)' : ' (view read-only)'}</span>
                 </button>
               ) : (
                 <div className="step-inner" aria-disabled="true">
                   {label}
-                  <span className="visually-hidden"> (not reached yet)</span>
+                  <span className="visually-hidden">{status === 'not_needed' ? ' (skipped automatically)' : ' (not reached)'}</span>
                 </div>
               )}
             </li>

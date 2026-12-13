@@ -22,9 +22,9 @@ async function keyNext(page: Page, title: string, stageText: string) {
 test.describe('Keyboard only', () => {
   test('1. New access, all checks pass — by keyboard', async ({ page }) => {
     const id = await keyboardStart(page, 'new-access-pass');
-    await keyNext(page, 'Identity checks', 'Stage 2 of 4: Identity checks');
-    await keyNext(page, 'Account setup', 'Stage 3 of 4: Account setup');
-    await keyNext(page, 'Finish', 'Stage 4 of 4: Finish');
+    await keyNext(page, 'Identity checks', 'Stage 2 of 5: Identity checks');
+    await keyNext(page, 'Account setup', 'Stage 3 of 5: Account setup');
+    await keyNext(page, 'Finish', 'Stage 5 of 5: Finish');
     await keyActivate(page, 'post-request-comment');
     await tabTo(page, 'group-add-supervisor');
     await page.keyboard.press('Space');
@@ -40,7 +40,7 @@ test.describe('Keyboard only', () => {
 
   test('2. Manager mismatch — by keyboard, with dialog Escape and focus return', async ({ page }) => {
     const id = await keyboardStart(page, 'manager-mismatch');
-    await keyNext(page, 'Identity checks', 'Stage 2 of 4: Identity checks');
+    await keyNext(page, 'Identity checks', 'Stage 2 of 5: Identity checks');
     await keyActivate(page, 'close-incomplete');
     await expect(page.getByTestId('confirm-close-incomplete')).toBeVisible();
     await page.keyboard.press('Escape');

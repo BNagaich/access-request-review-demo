@@ -51,16 +51,27 @@ describe('askRules: suggested questions', () => {
 describe('askRules: other matches', () => {
   it.each([
     ['approval limit for a senior manager in APAC', 'APAC-Senior-Manager'],
-    ['How much can a LATAM analyst approve? limit please', 'LATAM-Analyst'],
-    ['limit for a German engineer', 'EMEA-Engineer'],
+    ['How much can a LATAM VP approve? limit please', 'LATAM-VP'],
+    ['limit for a German admin assistant', 'EMEA-Admin-Assistant'],
+    ['limit for a UK senior director', 'EMEA-Senior-Director'],
   ])('%s', (q, rowId) => expect(askRules(q).rows?.rowIds).toEqual([rowId]));
-  it('region only lists that region', () => {
-    expect(askRules('approval limits in NA').rows?.rowIds).toHaveLength(7);
+  it.each([
+    ['How much can a LATAM analyst approve? limit please', /“Analyst” does not start with a leadership title, so R7 sets the limit to 0 USD in LATAM/],
+    ['limit for a German engineer', /“Engineer” does not start with a leadership title, so R7 sets the limit to 0 EUR in EMEA/],
+    ['approval limit for a project manager in NA', /“Project Manager” does not start with a leadership title, so R7 sets the limit to 0 USD in NA/],
+    ['what is the limit for an analyst', /“Analyst” does not start with a leadership title, so R7 sets the limit to 0 in every region/],
+  ])('individual contributors get 0: %s', (q, text) => {
+    const a = askRules(q);
+    expect(a.text).toMatch(text);
+    expect(a.rows).toBeUndefined();
   });
-  it('an unknown title falls back to the region table and says unlisted titles get 0', () => {
+  it('region only lists that region', () => {
+    expect(askRules('approval limits in NA').rows?.rowIds).toHaveLength(6);
+  });
+  it('an unknown title falls back to the region table and explains the leadership rule', () => {
     const a = askRules('approval limit for an EMEA Chief Wizard');
-    expect(a.text).toMatch(/A title not listed gets 0/);
-    expect(a.rows?.rowIds).toHaveLength(7);
+    expect(a.text).toMatch(/every other title gets 0/);
+    expect(a.rows?.rowIds).toHaveLength(6);
   });
   it('a rule id alone returns the rule card', () => {
     const a = askRules('Tell me about H4');
@@ -88,8 +99,10 @@ describe('askRules: no match', () => {
 describe('checkTicket', () => {
   it('flags every inconsistency on the imported record', () => {
     const r = check(fresh(), 'REQ-1029');
-    expect(r.inconsistencies.map((l) => l.ruleId)).toEqual(['F1', 'F2', 'H1']);
+    expect(r.inconsistencies.map((l) => l.ruleId)).toEqual(['F1', 'F2', 'H1', 'R7']);
     expect(r.inconsistencies[2].text).toContain('HM_CATALOG_EDITOR');
+    // A Senior Analyst is an individual contributor: the imported 5,000 limit breaks R7.
+    expect(r.inconsistencies[3].text).toBe('Approval limit 5,000 EUR was granted, but R7 allows 0 EUR for “Senior Analyst” in EMEA.');
     expect(r.next.text).toMatch(/can’t be reopened/);
   });
 

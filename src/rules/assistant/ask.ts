@@ -1,7 +1,7 @@
 // Rules assistant, mode 2: answer questions about the rules. Deterministic keyword and entity
 // matching over the rule definitions and the reference tables — no AI, no guessing. If nothing
 // matches, it says so.
-import { APPROVAL_LIMIT_ROWS, TITLES, UNKNOWN_TITLE_LIMIT } from '../data/approvalLimits';
+import { APPROVAL_LIMIT_ROWS, NON_LEADERSHIP_EXAMPLES, TITLES, approvalLimitFor } from '../data/approvalLimits';
 import { ENTITIES, SCOPE_METHOD_LABELS, type Entity } from '../data/entities';
 import { GROUPS } from '../data/groups';
 import { ROLES } from '../data/roles';
@@ -67,7 +67,7 @@ export function extract(question: string): Found {
   const entityCode = ENTITY_WORDS.find(([re]) => re.test(q))?.[1];
   const entity = ENTITIES.find((e) => e.code === entityCode);
   const region = REGION_WORDS.find(([re]) => re.test(q))?.[1] ?? entity?.region;
-  const title = [...TITLES].sort((a, b) => b.length - a.length).find((t) => new RegExp(`\\b${t.toLowerCase()}s?\\b`).test(q));
+  const title = [...TITLES, ...NON_LEADERSHIP_EXAMPLES].sort((a, b) => b.length - a.length).find((t) => new RegExp(`\\b${t.toLowerCase()}s?\\b`).test(q));
   const roleIds = ROLES.filter((r) => q.includes(r.id.toLowerCase()) || q.includes(r.name.toLowerCase())).map((r) => r.id);
   const ruleIds = [...q.matchAll(/\b([rhf]\d{1,2})\b/g)].map((m) => m[1].toUpperCase()).filter((id) => RULE_DEFINITIONS.some((d) => d.id === id));
   return { region, entity, title, roleIds, ruleIds };
@@ -86,18 +86,22 @@ function answer(question: string, heading: string, text: string, ruleIds: string
 const money = (n: number, c: string) => `${n.toLocaleString('en-US')} ${c}`;
 
 function approvalLimits(question: string, f: Found): Answer {
-  const rows = APPROVAL_LIMIT_ROWS.filter((r) => (!f.region || r.region === f.region) && (!f.title || r.title === f.title));
-  const ids = rows.map((r) => r.id);
-  if (f.region && f.title && rows.length === 1) {
-    const r = rows[0];
-    return answer(question, `Approval limit: ${r.region} ${r.title}`, `The approval limit for a ${r.title} in ${r.region} is ${money(r.limit, r.currency)} (R7).`, ['R7'], { table: 'approval-limits', rowIds: ids });
-  }
+  const rule = 'Only titles that start with Manager, Senior Manager, Director, Senior Director or VP get a limit; Admin Assistant gets a small one; every other title gets 0.';
   if (f.region && f.title) {
-    return answer(question, `Approval limit: ${f.region} ${f.title}`, `“${f.title}” is not in the ${f.region} table, so R7 sets the limit to ${UNKNOWN_TITLE_LIMIT}.`, ['R7']);
+    const { limit, currency, row } = approvalLimitFor(f.region, f.title);
+    if (row) {
+      return answer(question, `Approval limit: ${f.region} ${f.title}`, `The approval limit for a ${f.title} in ${f.region} is ${money(row.limit, row.currency)} (R7).`, ['R7'], { table: 'approval-limits', rowIds: [row.id] });
+    }
+    return answer(question, `Approval limit: ${f.region} ${f.title}`, `“${f.title}” does not start with a leadership title, so R7 sets the limit to ${money(limit, currency)} in ${f.region}. ${rule}`, ['R7']);
   }
-  if (f.region) return answer(question, `Approval limits in ${f.region}`, `R7 sets these limits for ${f.region}, by HR title. A title not listed gets ${UNKNOWN_TITLE_LIMIT}.`, ['R7'], { table: 'approval-limits', rowIds: ids });
+  if (f.title && !approvalLimitFor('NA', f.title).row) {
+    return answer(question, `Approval limit for a ${f.title}`, `“${f.title}” does not start with a leadership title, so R7 sets the limit to 0 in every region. ${rule}`, ['R7']);
+  }
+  const rows = APPROVAL_LIMIT_ROWS.filter((r) => (!f.region || r.region === f.region) && (!f.title || r.title === approvalLimitFor(r.region, f.title).row?.title));
+  const ids = rows.map((r) => r.id);
+  if (f.region) return answer(question, `Approval limits in ${f.region}`, `R7 sets these limits for ${f.region}, by HR title. ${rule}`, ['R7'], { table: 'approval-limits', rowIds: ids });
   if (f.title) return answer(question, `Approval limits for a ${f.title}`, `A ${f.title}'s limit depends on their region (R7):`, ['R7'], { table: 'approval-limits', rowIds: ids });
-  return answer(question, 'Approval limits', `R7 looks up the limit from the user's region and HR title; a title not listed gets ${UNKNOWN_TITLE_LIMIT}. Name a region or title (for example “EMEA Director”) for one number.`, ['R7']);
+  return answer(question, 'Approval limits', `R7 looks up the limit from the user's region and HR title. ${rule} Name a region or title (for example “EMEA Director”) for one number.`, ['R7']);
 }
 
 function accessScope(question: string, f: Found): Answer {

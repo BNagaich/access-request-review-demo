@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   F1, F2, H1, H2, H3, H4, H5, R1, R10, R11, R12, R2, R3, R4, R5, R6, R7, R8, R9, loginPart,
 } from '../../src/rules/rules';
-import { APPROVAL_LIMIT_ROWS, UNKNOWN_TITLE_LIMIT } from '../../src/rules/data/approvalLimits';
+import { APPROVAL_LIMIT_ROWS, UNKNOWN_TITLE_LIMIT, approvalLimitFor, startsWithTitle } from '../../src/rules/data/approvalLimits';
 import { GENERIC_DEFAULT_ROLE } from '../../src/rules/data/roles';
 import type { ApprovalItem, Ticket } from '../../src/rules/types';
 import { AT, DIR, hrFor, hrWith, ticketFor } from './helpers';
@@ -138,10 +138,51 @@ describe('R7 approval limit', () => {
     expect(r.outputs).toEqual({ approvalLimit: limit, currency });
     expect(r.refs?.[0]).toMatchObject({ table: 'approval-limits', rowId: `${region}-${title.replace(/ /g, '-')}` });
   });
-  it('a title not in the table gets the lowest limit', () => {
-    const r = R7(t, hrWith({ title: 'Chief Wizard' }), DIR);
-    expect(r.outputs?.approvalLimit).toBe(UNKNOWN_TITLE_LIMIT);
-    expect(r.reason).toMatch(/not in the EMEA approval-limit table/);
+  it.each(['Coordinator', 'Analyst', 'Senior Analyst', 'Engineer', 'Project Manager', 'Assistant Manager', 'Managerial Analyst', 'Chief Wizard', 'Admin Assistant II'])(
+    'individual-contributor or non-leadership title %j gets 0 in the region currency',
+    (title) => {
+      const r = R7(t, hrWith({ region: 'EMEA', title }), DIR);
+      expect(r.outputs).toEqual({ approvalLimit: 0, currency: 'EUR' });
+      expect(r.reason).toMatch(/does not start with a leadership title/);
+      expect(r.refs?.[0]).toEqual({ table: 'approval-limits', label: 'Approval limits (title gets 0)' });
+    },
+  );
+  it('"Project Manager" gets 0 because it does not start with the leadership word', () => {
+    expect(approvalLimitFor('NA', 'Project Manager')).toEqual({ limit: 0, currency: 'USD' });
+    expect(R7(t, hrWith({ region: 'NA', title: 'Project Manager' }), DIR).outputs?.approvalLimit).toBe(0);
+  });
+  it.each([
+    ['Director, Finance', 'EMEA-Director', 90000],
+    ['Manager - Operations', 'EMEA-Manager', 20000],
+    ['senior director of supply', 'EMEA-Senior-Director', 135000],
+    ['VP Procurement', 'EMEA-VP', 225000],
+    ['  Senior Manager  ', 'EMEA-Senior-Manager', 45000],
+  ])('%j starts with a leadership word → %s', (title, rowId, limit) => {
+    const r = R7(t, hrWith({ region: 'EMEA', title }), DIR);
+    expect(r.outputs?.approvalLimit).toBe(limit);
+    expect(r.refs?.[0]).toMatchObject({ rowId });
+  });
+  it('Admin Assistant is the named exception with a small limit in every region', () => {
+    for (const region of ['NA', 'EMEA', 'APAC', 'LATAM'] as const) {
+      const { limit, row } = approvalLimitFor(region, 'Admin Assistant');
+      expect(row?.match).toBe('exact');
+      expect(limit).toBeGreaterThan(0);
+      expect(limit).toBeLessThanOrEqual(500);
+    }
+  });
+  it('only leadership titles and Admin Assistant have rows', () => {
+    expect(new Set(APPROVAL_LIMIT_ROWS.map((r) => r.title))).toEqual(new Set(['Admin Assistant', 'Manager', 'Senior Manager', 'Director', 'Senior Director', 'VP']));
+  });
+  it('startsWithTitle needs a whole word', () => {
+    expect(startsWithTitle('Managerial', 'Manager')).toBe(false);
+    expect(startsWithTitle('Manager', 'Manager')).toBe(true);
+    expect(startsWithTitle('VPN Engineer', 'VP')).toBe(false);
+  });
+  it('is blocked without an HR record', () => {
+    expect(R7(t, undefined, DIR).result).toBe('blocked');
+  });
+  it('a title not in the table gets UNKNOWN_TITLE_LIMIT', () => {
+    expect(R7(t, hrWith({ title: 'Chief Wizard' }), DIR).outputs?.approvalLimit).toBe(UNKNOWN_TITLE_LIMIT);
   });
 });
 

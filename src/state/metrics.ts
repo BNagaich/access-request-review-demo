@@ -87,10 +87,26 @@ export function oldestPending(tickets: Ticket[], now: Date, limit = 5): PendingI
 export interface RuleCheckRow {
   id: string;
   name: string;
+  /** Tickets this rule ran on: every ticket that reached the rule's stage and where it applies. */
+  checked: number;
+  /** The check passed. */
   passed: number;
+  /** The check failed, or a required step was missed before the ticket closed. */
   failed: number;
-  needsAction: number;
+  /** Open tickets where the rule is waiting on a person or the client team. */
+  pending: number;
+  /** An action rule (R5) acted: it closed the ticket incomplete. */
+  fired: number;
 }
+
+/** One line per column, shown under the Rule checks table. */
+export const RULE_CHECK_COLUMNS = {
+  checked: 'tickets that reached the rule’s stage',
+  passed: 'the check passed',
+  failed: 'the check failed, or a step was missed before closing',
+  pending: 'an open ticket is waiting on a person or the client team',
+  fired: 'R5 closed the ticket incomplete',
+} as const;
 
 type Ctx = (t: Ticket) => { hr: HrRecord | undefined; dir: ProcurementDirectory };
 
@@ -102,21 +118,25 @@ export function reachedStages(ticket: Ticket): StageId[] {
   return order.slice(0, order.indexOf(upTo) + 1);
 }
 
-/** For each rule: how often it passed, failed or still needs action across every ticket. */
+/** For each rule: across every ticket that reached its stage, how often it passed, failed, is
+ * pending, or fired. passed + failed + pending + fired = checked for every row. */
 export function ruleChecks(tickets: Ticket[], ctx: Ctx = ruleContext): RuleCheckRow[] {
   const rows = new Map<string, RuleCheckRow>();
   for (const def of RULE_DEFINITIONS) {
-    if (def.kind !== 'Human') rows.set(def.id, { id: def.id, name: def.name, passed: 0, failed: 0, needsAction: 0 });
+    if (def.kind !== 'Human') rows.set(def.id, { id: def.id, name: def.name, checked: 0, passed: 0, failed: 0, pending: 0, fired: 0 });
   }
   for (const t of tickets) {
     const { hr, dir } = ctx(t);
     for (const stage of reachedStages(t)) {
       for (const r of evaluateStage(stage, t, hr, dir).rows) {
         const row = rows.get(r.id);
-        if (!row || r.result.result === 'not_applicable') continue;
-        if (r.result.result === 'pass') row.passed++;
-        else if (r.result.result === 'fail') row.failed++;
-        else row.needsAction++;
+        const res = r.result.result;
+        if (!row || res === 'not_applicable') continue;
+        row.checked++;
+        if (res === 'pass') row.passed++;
+        else if (res === 'fired') row.fired++;
+        else if (res === 'fail' || res === 'blocked' || res === 'not_done') row.failed++;
+        else row.pending++;
       }
     }
   }
