@@ -38,7 +38,7 @@ describe('KPIs from the seeded store', () => {
       closedCompleteToday: 2,
       closedIncompleteToday: 1,
       closedCompleteTotal: 5,
-      closedIncompleteTotal: 5,
+      closedIncompleteTotal: 8,
     });
   });
   it('empty store', () => {
@@ -46,24 +46,24 @@ describe('KPIs from the seeded store', () => {
     expect(queueSummary([])).toBe('0 tickets · 0 unassigned · 0 waiting on client team');
   });
   it('queue summary line', () => {
-    expect(queueSummary(seeded())).toBe('25 tickets · 12 unassigned · 2 waiting on client team');
+    expect(queueSummary(seeded())).toBe('28 tickets · 12 unassigned · 2 waiting on client team');
   });
 });
 
 describe('close reasons', () => {
-  it('one of each seeded reason, largest first, percent of closed-incomplete', () => {
+  it('a realistic mix: manager mismatch most common, largest first, percent of closed-incomplete', () => {
     const b = closeReasonBuckets(seeded());
-    expect(b.filter((x) => x.count > 0).map((x) => [x.key, x.count, x.percent])).toEqual([
-      ['no_hr_record', 1, 20],
-      ['manager_mismatch', 1, 20],
-      ['manager_no_account', 1, 20],
-      ['department_mismatch', 1, 20],
-      ['rejected_by_client_team', 1, 20],
+    expect(b.map((x) => [x.key, x.count, x.percent])).toEqual([
+      ['manager_mismatch', 3, 38],
+      ['no_hr_record', 2, 25],
+      ['manager_no_account', 1, 13],
+      ['department_mismatch', 1, 13],
+      ['rejected_by_client_team', 1, 13],
     ]);
-    expect(b.find((x) => x.key === 'next_approver_mismatch')?.count).toBe(0);
   });
-  it('empty', () => {
-    expect(closeReasonBuckets([]).every((x) => x.count === 0 && x.percent === 0)).toBe(true);
+  it('drops reasons with no tickets', () => {
+    expect(closeReasonBuckets(seeded()).find((x) => x.key === 'next_approver_mismatch')).toBeUndefined();
+    expect(closeReasonBuckets([])).toEqual([]);
   });
 });
 
@@ -82,11 +82,11 @@ describe('rule checks', () => {
   it('counts pass and fail per rule across tickets, sorted by failures', () => {
     const rows = ruleChecks(seeded());
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-    expect(byId.R3.failed).toBe(1);
+    expect(byId.R3.failed).toBe(3);
     expect(byId.R4.failed).toBe(1);
-    expect(byId.R2.failed).toBe(1);
+    expect(byId.R2.failed).toBe(2);
     expect(byId.R12.failed).toBe(1);
-    expect([byId.R1.passed, byId.R1.pending]).toEqual([24, 1]); // REQ-1050 still needs its type corrected
+    expect([byId.R1.passed, byId.R1.pending]).toEqual([27, 1]); // REQ-1050 still needs its type corrected
     expect(rows.every((r, i) => i === 0 || rows[i - 1].failed >= r.failed)).toBe(true);
     expect(rows.find((r) => r.id === 'H1')).toBeUndefined();
   });

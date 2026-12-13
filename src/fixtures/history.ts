@@ -39,6 +39,25 @@ const finishNew = (closeAt: When, from: 'Supervisor' | 'Client team' = 'Supervis
 ];
 
 export const HISTORY: HistoryTicket[] = [
+  // Close reasons over the fortnight follow what the process sees most: manager mismatch first.
+  {
+    id: 'REQ-1026',
+    created: d(16),
+    ticket: { requester: { name: 'Bram Oosterhuis', email: 'bram.oosterhuis@example.com', employeeId: 'E1032' }, selectedType: 'new_access', managerName: 'Viktor Brandl', managerEmail: 'viktor.brandl@example.com', summary: 'Procurement account for Bram Oosterhuis', description: 'New coordinator in Operations; need to order safety equipment.', company: DE },
+    steps: [{ do: 'ADVANCE', at: d(15.9) }, { do: 'CLOSE_INCOMPLETE', at: d(15.9) }],
+  },
+  {
+    id: 'REQ-1027',
+    created: d(15.5),
+    ticket: { requester: { name: 'Ines Kowalczyk', email: 'ines.kowalczyk@example.com', employeeId: 'E1034' }, selectedType: 'new_access', managerName: 'Dana Whitlock', managerEmail: 'dana.whitlock@example.com', summary: 'New access for Ines Kowalczyk', description: 'Starting next week as a contractor; need to raise purchase requests.', company: US },
+    steps: [{ do: 'ADVANCE', at: d(15.4) }, { do: 'CLOSE_INCOMPLETE', at: d(15.4) }],
+  },
+  {
+    id: 'REQ-1028',
+    created: d(15),
+    ticket: { requester: { name: 'Kofi Mensah-Arden', email: 'kofi.mensah-arden@example.com', employeeId: 'E1033' }, selectedType: 'new_access', managerName: 'Paula Ines', managerEmail: 'paula.ines@example.com', summary: 'Procurement access for Kofi Mensah-Arden', description: 'Finance analyst; need to buy reference books and training.', company: UK },
+    steps: [{ do: 'ADVANCE', at: d(14.9) }, { do: 'CLOSE_INCOMPLETE', at: d(14.9) }],
+  },
   {
     id: 'REQ-1030',
     created: d(13.2),

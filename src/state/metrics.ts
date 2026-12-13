@@ -59,6 +59,7 @@ export function queueSummary(tickets: Ticket[]): string {
 }
 
 /** Closed-incomplete reasons, largest first; percent of all closed-incomplete tickets. */
+/** Close reasons with at least one ticket, largest first. */
 export function closeReasonBuckets(tickets: Ticket[]): Bucket<CloseReason>[] {
   const closed = tickets.filter((t) => t.state === 'closed_incomplete');
   const total = closed.length;
@@ -66,6 +67,7 @@ export function closeReasonBuckets(tickets: Ticket[]): Bucket<CloseReason>[] {
     const count = closed.filter((t) => t.closeReason === r.key).length;
     return { key: r.key, label: r.label, count, percent: total ? Math.round((count / total) * 100) : 0, i };
   })
+    .filter((b) => b.count > 0)
     .sort((a, b) => b.count - a.count || a.i - b.i)
     .map(({ i: _i, ...b }) => b);
 }

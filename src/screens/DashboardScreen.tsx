@@ -98,7 +98,15 @@ export function DashboardScreen() {
                 activeKey=""
                 actionHint={HINT}
                 onToggle={(k) => navigate(queueLink({ status: k }))}
-                marker={(k) => (k === 'Waiting on client team' ? { tone: 'attention', icon: 'clock' } : k === 'Closed incomplete' ? { tone: 'warning', icon: 'x' } : undefined)}
+                marker={(k) =>
+                  k === 'Unassigned'
+                    ? { tone: 'primary', icon: 'circle' }
+                    : k === 'Waiting on client team'
+                      ? { tone: 'attention', icon: 'clock' }
+                      : k === 'Closed incomplete'
+                        ? { tone: 'warning', icon: 'x' }
+                        : undefined
+                }
               />
               <DistributionChart
                 caption="By request type (largest first)"
@@ -133,10 +141,7 @@ export function DashboardScreen() {
         </section>
 
         <section className="card" aria-labelledby="pending-h" data-testid="pending-list">
-          <div className="panel-title">
-            <h2 id="pending-h">Waiting on the client team</h2>
-            <Link to="/approvals">All approvals</Link>
-          </div>
+          <h2 id="pending-h">Waiting on the client team</h2>
           {pending.length === 0 ? (
             <EmptyState icon="inbox" title="Nothing waiting on the client team." />
           ) : (
@@ -153,6 +158,18 @@ export function DashboardScreen() {
               ))}
             </ol>
           )}
+          <div className="card-foot" data-testid="pending-foot">
+            {pending.length > 0 && (
+              <p className="oldest-waiting">
+                <Icon name="clock" />
+                Oldest waiting: <strong><TimeAgo iso={pending[0].item.createdAt} now={now.getTime()} testId="oldest-waiting" /></strong>
+              </p>
+            )}
+            <Link to="/approvals" className="btn btn-small" data-testid="pending-approvals-link">
+              Go to Approvals
+              <Icon name="arrowRight" />
+            </Link>
+          </div>
         </section>
       </div>
 

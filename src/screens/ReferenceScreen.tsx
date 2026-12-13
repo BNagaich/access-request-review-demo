@@ -55,16 +55,24 @@ function RulesTab({ focus }: { focus: string | null }) {
               <dd>{r.inputs.join(', ')}</dd>
               <dt>Outputs</dt>
               <dd>{r.outputs.join(', ')}</dd>
-              <dt>Exercised by scenarios</dt>
-              <dd>
-                {r.scenarios
-                  .map((id) => {
-                    const s = SCENARIOS.find((x) => x.id === id)!;
-                    return `${s.number}. ${s.title}`;
-                  })
-                  .join('; ')}
-              </dd>
             </dl>
+            {r.scenarios.length > 0 && (
+              <details className="rule-scenarios" data-testid={`rule-scenarios-${r.id}`}>
+                <summary>
+                  Used in {r.scenarios.length} scenario{r.scenarios.length === 1 ? '' : 's'}
+                </summary>
+                <ul>
+                  {r.scenarios.map((id) => {
+                    const s = SCENARIOS.find((x) => x.id === id)!;
+                    return (
+                      <li key={id}>
+                        {s.number}. {s.title}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            )}
             <Link to={`/ticket/${r.exampleTicketId}`}>
               Example ticket where {r.id} fires: {r.exampleTicketId}
             </Link>

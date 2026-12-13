@@ -13,7 +13,7 @@ test.describe('Queue', () => {
     const ages = await rows.locator('[data-testid="queue-age"] time').evaluateAll((els) => els.map((e) => e.getAttribute('datetime')!));
     expect([...ages].sort()).toEqual(ages); // oldest first
     await page.getByTestId('show-closed').click();
-    await expect(rows).toHaveCount(25);
+    await expect(rows).toHaveCount(28);
     await expect(page).toHaveURL(/closed=show/);
     await page.getByTestId('hide-closed').click();
     await expect(rows).toHaveCount(15);

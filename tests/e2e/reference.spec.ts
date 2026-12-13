@@ -97,4 +97,14 @@ test.describe('Reference', () => {
     await page.getByTestId('why-R10').getByTestId('why-ref-groups').click();
     await expect(page.getByTestId('ref-row-CG-HM2020-FINANCE')).toHaveAttribute('aria-current', 'true');
   });
+
+  test('rule cards show only the scenario count; the list is behind a disclosure', async ({ page }) => {
+    await page.goto('/#/reference/rules');
+    const d = page.getByTestId('rule-scenarios-R5');
+    await expect(d.locator('summary')).toHaveText(/^Used in \d+ scenarios?$/);
+    await expect(d.locator('li').first()).toBeHidden();
+    await d.locator('summary').click();
+    await expect(d.locator('li').first()).toBeVisible();
+    await expect(page.getByText('Exercised by scenarios')).toHaveCount(0);
+  });
 });

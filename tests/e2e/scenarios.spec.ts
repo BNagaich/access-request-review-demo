@@ -227,7 +227,7 @@ test.describe('App-level behaviour', () => {
     await expect(page).toHaveTitle('Queue · The Doorman');
     // Open work only by default; closed tickets are counted and hidden.
     await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(15);
-    await expect(page.getByTestId('closed-toggle')).toHaveText('10 closed tickets hidden — Show 10 closed tickets');
+    await expect(page.getByTestId('closed-toggle')).toHaveText('13 closed tickets hidden — Show 13 closed tickets');
   });
 
   test('work next ticket opens the oldest open ticket', async ({ page }) => {
@@ -242,7 +242,7 @@ test.describe('App-level behaviour', () => {
     await closeIncomplete(page);
     await page.goto('/#/queue');
     await page.getByTestId('filter-status').selectOption('Closed incomplete');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(6);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(9);
     await expect(page.getByTestId('chip-status')).toHaveText(/Closed incomplete/);
     await expect(page).toHaveURL(/status=Closed\+incomplete/);
   });
@@ -274,7 +274,7 @@ test.describe('App-level behaviour', () => {
     await demo(page, 'reset-demo');
     await page.getByTestId('confirm-reset').click();
     await page.goto('/#/queue?closed=show');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(25);
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(28);
   });
 
   test('closed tickets are read-only and completed stages can be revisited', async ({ page }) => {

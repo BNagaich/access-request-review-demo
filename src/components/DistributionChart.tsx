@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { niceTicks, type Bucket } from '../state/distribution';
 import { Icon, iconPath, type IconName } from './Icon';
 
-export type BarTone = 'neutral' | 'attention' | 'warning';
+export type BarTone = 'neutral' | 'primary' | 'attention' | 'warning';
 
 interface Props<K extends string> {
   caption: string;
