@@ -4,7 +4,7 @@ import { checkApprovalLimit, checkGroupAdd, checkRoleGrant } from '../guards';
 import { STAGES, currentStage, evaluateStage, isClosed, type AvailableAction } from '../process';
 import { F1, R10, effectiveType, findAccount, formatMoney, needsDashboardGroup } from '../rules';
 import { approvalLimitFor } from '../data/approvalLimits';
-import { REQUEST_LABELS, type HrRecord, type ProcurementDirectory, type RefLink, type StageId, type Ticket } from '../types';
+import { REQUEST_LABELS, REQUEST_TYPE_NAMES, type HrRecord, type ProcurementDirectory, type RefLink, type StageId, type Ticket } from '../types';
 
 export interface CheckLine {
   ruleId: string;
@@ -28,7 +28,7 @@ export interface CheckReport {
 const ruleRef = (id: string): RefLink => ({ table: 'rules', rowId: id, label: `${id} in Reference` });
 
 const ACTION_TEXT: Record<AvailableAction['action']['type'], (a: AvailableAction['action']) => [string, string[]]> = {
-  correct_type: (a) => [`Correct the request type to “${a.type === 'correct_type' ? REQUEST_LABELS[a.suggested] : ''}” at Intake.`, ['R1']],
+  correct_type: (a) => [`Correct the request type to “${a.type === 'correct_type' ? REQUEST_TYPE_NAMES[a.suggested] : ''}” at Intake.`, ['R1']],
   close_incomplete: (a) => [`Close the ticket as incomplete; the template comment tells the user what to fix.`, [a.type === 'close_incomplete' ? a.ruleId : 'R5']],
   record_necessity: () => ['Ask which project the access is for and why, and record it on the ticket.', ['H3']],
   set_department: () => ['Check the requested department against the HR record.', ['R12']],

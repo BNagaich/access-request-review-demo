@@ -128,12 +128,12 @@ describe('checkTicket', () => {
       expect(r.next.text).toMatch(/Move on to Identity checks/);
     }
     if (sc.expectedOutcome === 'closed_incomplete') {
-      expect(r.fails.some((l) => ['R2', 'R3', 'R4'].includes(l.ruleId))).toBe(true);
+      expect(r.fails.some((l) => ['R2', 'R3', 'R4', 'R12'].includes(l.ruleId))).toBe(true);
     }
     expect(r.inconsistencies).toEqual([]);
   });
 
-  it.each(SCENARIOS.filter((s) => s.expectedOutcome === 'closed_incomplete').map((s) => [s.title, s.seedTicketId] as const))(
+  it.each(SCENARIOS.filter((s) => s.expectedOutcome === 'closed_incomplete' && s.rules.includes('R5')).map((s) => [s.title, s.seedTicketId] as const))(
     '%s: after identity checks the next action is closing incomplete',
     (_t, id) => {
       const s = run(fresh(), [{ type: 'ADVANCE', ticketId: id }]);

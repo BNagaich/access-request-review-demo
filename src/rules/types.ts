@@ -13,12 +13,20 @@ export const REQUEST_TYPES: RequestType[] = [
   'update_next_approver',
 ];
 
-/** The label used in the F1 request comment and across the UI. */
+/** The lowercase label the process requires in the posted F1 request comment. Use it only there. */
 export const REQUEST_LABELS: Record<RequestType, string> = {
   new_access: 'new access',
   update_access: 'update access',
   reactivate_account: 'reactivate account',
   update_next_approver: 'update next approver',
+};
+
+/** How request types are shown everywhere in the UI: sentence case. */
+export const REQUEST_TYPE_NAMES: Record<RequestType, string> = {
+  new_access: 'New access',
+  update_access: 'Update access',
+  reactivate_account: 'Reactivate account',
+  update_next_approver: 'Update next approver',
 };
 
 export type Region = 'EMEA' | 'NA' | 'APAC' | 'LATAM';
@@ -149,6 +157,8 @@ export interface Ticket {
   granted?: { roles: string[]; groups: string[]; approvalLimit?: number };
   /** Record migrated from an older system; not produced by this app's reducer. */
   imported?: boolean;
+  /** Who is working the ticket. Unset means unassigned. */
+  assignee?: string;
 }
 
 export type DecisionStatus =

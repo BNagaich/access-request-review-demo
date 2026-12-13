@@ -6,9 +6,9 @@ import { checkAccountPreview, checkCanCloseComplete } from '../rules/guards';
 import { currentStage, isClosed, type HumanAction } from '../rules/process';
 import { effectiveType, findAccount, requestComment } from '../rules/rules';
 import {
-  REQUEST_LABELS, type Actor, type ApprovalItem, type ApprovalKind, type Comment, type Ticket, type TicketState,
+  REQUEST_LABELS, REQUEST_TYPE_NAMES, type Actor, type ApprovalItem, type ApprovalKind, type Comment, type Ticket, type TicketState,
 } from '../rules/types';
-import { canTransition } from './machine';
+import { DEMO_SPECIALIST, canTransition } from './machine';
 import { closeReasonFor } from '../rules/closeReasons';
 import { fillTemplate } from '../rules/data/commentTemplates';
 import { evaluate, previewFor, ruleContext } from './context';
@@ -45,6 +45,15 @@ class Draft {
     if (isClosed(t)) reject(`${id} is closed and read-only. Closed tickets cannot be reopened; start a new scenario instead.`);
     return t;
   }
+  /** A specialist action on an unassigned ticket assigns it to the specialist first (logged). */
+  mine(id: string): Ticket {
+    const t = this.open(id);
+    if (t.assignee) return t;
+    const next = { ...t, assignee: DEMO_SPECIALIST };
+    this.put(next);
+    this.log(this.at, next, 'Specialist', 'Picked up', `Assigned to ${DEMO_SPECIALIST}`);
+    return this.state.tickets[id];
+  }
   put(t: Ticket) {
     this.state.tickets[t.id] = { ...t, updatedAt: this.at };
   }
@@ -55,7 +64,7 @@ class Draft {
       seq,
       at,
       ticketId: ticket?.id ?? null,
-      label: ticket ? REQUEST_LABELS[effectiveType(ticket)] : '—',
+      label: ticket ? REQUEST_TYPE_NAMES[effectiveType(ticket)] : '—',
       action,
       actor,
       result,
@@ -134,7 +143,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
     case 'CREATE_TICKET': {
       const sc = getScenario(action.scenarioId) ?? reject(`Unknown scenario ${action.scenarioId}.`);
       const id = `REQ-${d.state.nextTicketNumber++}`;
-      const t = ticketFromScenario(sc, id, at);
+      const t = { ...ticketFromScenario(sc, id, at), assignee: DEMO_SPECIALIST };
       d.put(t);
       d.state.order.push(id);
       d.log(at, t, 'Rule engine', 'Ticket received from Ticket system', `Created in state open (guided demo: ${sc.title})`);
@@ -150,25 +159,32 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       if (!isClosed(t)) d.logRules(t, at);
       return;
     }
-    case 'CORRECT_TYPE': {
+    case 'PICK_UP': {
       const t = d.open(action.ticketId);
+      if (t.assignee) reject(`${t.id} is already assigned to ${t.assignee}.`);
+      if (t.state === 'awaiting_approval') reject(`${t.id} is waiting on the client team.`);
+      d.mine(t.id);
+      return;
+    }
+    case 'CORRECT_TYPE': {
+      const t = d.mine(action.ticketId);
       if (t.state !== 'open') reject('The request type can only be corrected at Intake.');
       hasAction(t, 'correct_type') ?? reject('R1 found no contradiction, so there is nothing to correct.');
-      const from = REQUEST_LABELS[effectiveType(t)];
+      const from = REQUEST_TYPE_NAMES[effectiveType(t)];
       const next: Ticket = { ...t, correctedType: action.requestType };
       d.put(next);
-      d.log(at, next, 'Specialist', 'R1 Request type corrected', `"${from}" → "${REQUEST_LABELS[action.requestType]}"`, 'R1');
+      d.log(at, next, 'Specialist', 'R1 Request type corrected', `"${from}" → "${REQUEST_TYPE_NAMES[action.requestType]}"`, 'R1');
       d.logRules(next, at);
       return;
     }
     case 'ADVANCE': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       const ev = evaluate(t);
       if (t.state === 'awaiting_approval') reject('Waiting on client team: decide the item in Approvals.');
       if (t.state === 'finishing') reject('This is the last stage. Use "Close ticket as complete".');
       if (!ev.resolved) reject(ev.blockedReason ?? 'This stage is not resolved yet.');
       if (t.state === 'open') {
-        const next = d.move({ ...t, typeConfirmed: true }, 'identity_check', at, 'Specialist', `Request type confirmed: "${REQUEST_LABELS[effectiveType(t)]}"`);
+        const next = d.move({ ...t, typeConfirmed: true }, 'identity_check', at, 'Specialist', `Request type confirmed: "${REQUEST_TYPE_NAMES[effectiveType(t)]}"`);
         d.logRules(next, at);
       } else if (t.state === 'identity_check') {
         const next = d.move(t, 'account_setup', at, 'Specialist', 'Identity checks passed; moved to Account setup');
@@ -183,7 +199,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'CLOSE_INCOMPLETE': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       const a = hasAction(t, 'close_incomplete') ?? reject('Nothing has failed, so the ticket cannot be closed as incomplete.');
       if (a.type !== 'close_incomplete') return;
       let next = d.ensureF1(t, at);
@@ -193,7 +209,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'RECORD_NECESSITY': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'account_setup') reject('Project and reason are recorded during Account setup.');
       hasAction(t, 'record_necessity') ?? reject('H3 does not apply to this ticket.');
       const project = action.project.trim();
@@ -205,7 +221,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'SET_REQUESTED_DEPARTMENT': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'account_setup') reject('The department is checked during Account setup.');
       hasAction(t, 'set_department') ?? reject('R12 does not apply to this ticket.');
       const dept = action.department.trim();
@@ -218,7 +234,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
     }
     case 'REQUEST_APPROVAL':
     case 'NOTIFY_CLIENT_TEAM': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'account_setup') reject('Client team requests are made during Account setup.');
       const a = hasAction(t, action.type === 'REQUEST_APPROVAL' ? 'request_approval' : 'notify_client_team') ?? reject('Nothing needs the client team.');
       const kinds: ApprovalKind[] = a.type === 'request_approval' ? a.kinds : ['H5'];
@@ -269,7 +285,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'POST_REQUEST_COMMENT': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'finishing') reject('The request comment is posted at Finish.');
       hasAction(t, 'post_request_comment') ?? reject('The request comment is already posted.');
       const next = d.comment(t, at, requestComment(t), 'F1');
@@ -278,7 +294,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'REQUEST_GROUP_ADD': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'finishing') reject('The dashboard group add is requested at Finish.');
       hasAction(t, 'request_group_add') ?? reject('No dashboard group add is needed for this ticket.');
       const next = d.comment({ ...t, groupAddRequestedFrom: action.from }, at, fillTemplate('group-add-request', { who: action.from.toLowerCase(), email: t.requester.email }), 'F2');
@@ -287,7 +303,7 @@ function apply(d: Draft, action: Exclude<Action, { type: 'CLEAR_ERROR' }>): void
       return;
     }
     case 'CLOSE_COMPLETE': {
-      const t = d.open(action.ticketId);
+      const t = d.mine(action.ticketId);
       if (t.state !== 'finishing') reject('A ticket can only close as complete from Finish.');
       const guard = checkCanCloseComplete(t);
       if (guard) reject(guard);

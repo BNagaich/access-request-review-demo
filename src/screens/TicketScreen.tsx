@@ -7,15 +7,16 @@ import { DecisionList } from '../components/ticket/DecisionList';
 import { GuidePanel } from '../components/ticket/GuidePanel';
 import { HumanActions } from '../components/ticket/HumanActions';
 import { ScenarioSummary } from '../components/ticket/ScenarioSummary';
-import { AccountPreviewPanel, Comments, HrComparison, TicketFields } from '../components/ticket/SidePanels';
+import { AccountPreviewPanel, Comments, TicketDetails } from '../components/ticket/SidePanels';
 import { Stepper } from '../components/ticket/Stepper';
-import { formatAge } from '../components/format';
+import { TimeAgo } from '../components/TimeAgo';
+import { IMPORTED_EXPLANATION } from '../components/ImportedBadge';
 import { usePageTitle } from '../components/usePageTitle';
 import { getScenario } from '../fixtures/scenarios';
 import { CLOSE_REASONS } from '../rules/closeReasons';
 import { NEXT_STAGE, STAGES, currentStage, evaluateStage, isClosed, isReachedStatus, stageStatuses } from '../rules/process';
 import { effectiveType } from '../rules/rules';
-import { REQUEST_LABELS, type StageId } from '../rules/types';
+import { REQUEST_TYPE_NAMES, type StageId } from '../rules/types';
 import { ruleContext, previewFor } from '../state/context';
 import { guideFor } from '../state/guide';
 import { queueStatus } from '../state/machine';
@@ -28,13 +29,13 @@ export function TicketScreen() {
   const { id = '' } = useParams();
   const { state, dispatch } = useStore();
   const ticket = state.tickets[id];
-  usePageTitle(ticket ? `${ticket.id} · ${REQUEST_LABELS[effectiveType(ticket)]}` : 'Ticket not found');
+  usePageTitle(ticket ? `${ticket.id} · ${REQUEST_TYPE_NAMES[effectiveType(ticket)]}` : 'Ticket not found');
   if (!ticket) return <NotFoundScreen what="ticket" />;
   return <Workspace key={ticket.id} ticketId={ticket.id} dispatchAdvance={() => dispatch({ type: 'ADVANCE', ticketId: ticket.id })} />;
 }
 
 function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAdvance: () => void }) {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const announce = useAnnounce();
   const ticket = state.tickets[ticketId];
   const { hr, dir } = ruleContext(ticket);
@@ -107,7 +108,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
           </Link>
         </p>
         <h1 data-testid="ticket-heading">
-          {ticket.id} · {REQUEST_LABELS[effectiveType(ticket)]}
+          {ticket.id} · {REQUEST_TYPE_NAMES[effectiveType(ticket)]}
           <StatusPill status={queueStatus(ticket)} />
         </h1>
         <div className="ticket-meta">
@@ -115,8 +116,18 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
             <Icon name="person" /> {ticket.requester.name}
           </span>
           <span>{ticket.company}</span>
-          <span>Age {formatAge(ticket.createdAt)}</span>
-          {ticket.correctedType && <span>Corrected from “{REQUEST_LABELS[ticket.selectedType]}”</span>}
+          <span>
+            {closed ? <TimeAgo iso={ticket.closedAt ?? ticket.updatedAt} before="Closed " after=" ago" /> : <>Age <TimeAgo iso={ticket.createdAt} /></>}
+          </span>
+          <span data-testid="ticket-assignee">
+            {ticket.assignee ? `Assignee: ${ticket.assignee}` : closed ? 'Assignee: —' : 'Unassigned'}
+          </span>
+          {ticket.correctedType && <span>Corrected from “{REQUEST_TYPE_NAMES[ticket.selectedType]}”</span>}
+          {!ticket.assignee && !closed && ticket.state !== 'awaiting_approval' && (
+            <ActionButton className="btn-small" icon="person" data-testid="pick-up" onClick={() => dispatch({ type: 'PICK_UP', ticketId: ticket.id })}>
+              Pick up
+            </ActionButton>
+          )}
           <Link to={`/assistant/check?ticket=${ticket.id}`} className="btn btn-small" data-testid="check-with-assistant">
             <Icon name="chat" />
             Check with assistant
@@ -142,8 +153,8 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
           <p className="imported-banner" role="note" data-testid="imported-banner">
             <Icon name="alert" />
             <span>
-              <strong>Imported record.</strong> This ticket was migrated from an older tracker as already closed. It did not go through this app’s checks, so it may not
-              follow the rules. <Link to={`/assistant/check?ticket=${ticket.id}`}>See what the assistant finds</Link>.
+              <strong>Imported record.</strong> {IMPORTED_EXPLANATION} It arrived already closed.{' '}
+              <Link to={`/assistant/check?ticket=${ticket.id}`}>See what the assistant finds</Link>.
             </span>
           </p>
         )}
@@ -212,8 +223,7 @@ function Workspace({ ticketId, dispatchAdvance }: { ticketId: string; dispatchAd
         </section>
 
         <div className="area-info stack">
-          <TicketFields ticket={ticket} />
-          <HrComparison ticket={ticket} hr={hr} />
+          <TicketDetails ticket={ticket} hr={hr} />
           {showPreview && <AccountPreviewPanel preview={preview} />}
           <Comments ticket={ticket} />
         </div>

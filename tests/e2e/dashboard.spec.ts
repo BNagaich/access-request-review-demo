@@ -24,9 +24,9 @@ test.describe('Dashboard', () => {
     await expect(page).toHaveURL(/#\/queue\?status=Waiting/);
     await expect(rows(page)).toHaveCount(2);
     await expect(page.getByTestId('chip-status')).toHaveText(/Waiting on client team/);
-    await expect(page.getByTestId('live-region')).toHaveText('Queue filtered to Waiting on client team, 2 tickets.');
+    await expect(page.getByTestId('live-region')).toHaveText('Queue showing Waiting on client team, 2 tickets.');
     await page.getByTestId('chip-status').click();
-    await expect(rows(page)).toHaveCount(25);
+    await expect(rows(page)).toHaveCount(15); // back to open work
     await expect(page.locator('#tickets-h')).toBeFocused();
   });
 
@@ -43,7 +43,7 @@ test.describe('Dashboard', () => {
     await page.getByTestId('bar-update_access').click();
     await expect(page).toHaveURL(/#\/queue\?type=update_access/);
     await expect(rows(page)).toHaveCount(4);
-    await expect(page.getByTestId('chip-type')).toHaveText(/Type: update access/);
+    await expect(page.getByTestId('chip-type')).toHaveText(/Type: Update access/);
   });
 
   test('keyboard: Enter on a bar opens the filtered queue', async ({ page }) => {

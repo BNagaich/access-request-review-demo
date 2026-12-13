@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { next, startScenario } from './helpers';
+import { demo, next, startScenario } from './helpers';
 
 async function axe(page: Page, label: string) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -86,6 +86,8 @@ test.describe('Accessibility (axe) and console', () => {
     const errors = watchConsole(page);
     await startScenario(page, 'wrong-type');
     await axe(page, 'intake with correction');
+    await page.getByTestId('demo-menu').click();
+    await axe(page, 'demo menu open');
     await page.getByTestId('start-guided-demo').click();
     await expect(page.getByTestId('scenario-picker')).toBeVisible();
     await axe(page, 'scenario picker dialog');
@@ -119,10 +121,10 @@ test.describe('Accessibility (axe) and console', () => {
     await page.goto('/#/approvals');
     await axe(page, 'approvals list with item');
 
-    await page.getByTestId('reset-demo').click();
+    await demo(page, 'reset-demo');
     await axe(page, 'reset dialog');
     await page.keyboard.press('Escape');
-    await page.getByTestId('pause-toggle').click();
+    await demo(page, 'pause-toggle');
     await axe(page, 'paused');
     await page.goto('/#/assistant/ask');
     await page.getByTestId('suggest-0').click();

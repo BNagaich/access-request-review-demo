@@ -15,6 +15,8 @@ export function toastFor(entry: LogEntry, entries: LogEntry[]): string | undefin
   const a = entry.action;
   if (a.startsWith('Ticket received') && entry.result.includes('guided demo')) return `Scenario ready: ${entry.ticketId} is open. I'll guide you through it.`;
   if (entry.actor === 'Rule engine') return undefined;
+  // Only an explicit pick-up gets a toast; the automatic one before another action stays quiet.
+  if (a === 'Picked up') return entries.length === 1 ? `Picked up ${entry.ticketId}. It's yours now.` : undefined;
   if (a === 'R1 Request type corrected') return 'Request type corrected. The ticket now follows the right path.';
   if (a.startsWith('Request type confirmed')) return 'Type confirmed. On to the identity checks.';
   if (a.startsWith('Identity checks passed')) return "Identity checks passed. Let's set up the account.";

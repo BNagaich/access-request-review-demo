@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { usePicker, useStore } from '../state/store';
 import { Dialog } from './Dialog';
@@ -8,64 +8,110 @@ import { LogoMark } from './Logo';
 import { ScenarioPicker } from './ScenarioPicker';
 import { ActionToasts } from './Toasts';
 
-function TopBar({ nav }: { nav: NavState }) {
+/** The demo controls live in one small menu: start a scenario, pause processing, reset. */
+function DemoMenu() {
   const { state, dispatch } = useStore();
   const picker = usePicker();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const resetBtn = useRef<HTMLButtonElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) toggleRef.current?.focus();
+  };
+
   return (
-    <header className="topbar">
-      <div className="brand">
-        {nav.drawer && (
+    <div
+      className="demo-menu"
+      ref={wrapRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          close(true);
+        }
+      }}
+      onBlur={(e) => {
+        if (open && !wrapRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
+      <button
+        ref={toggleRef}
+        type="button"
+        className="btn btn-small"
+        aria-expanded={open}
+        aria-controls={listId}
+        data-testid="demo-menu"
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="compass" />
+        Demo
+        {state.paused && <span className="menu-flag">Paused</span>}
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} />
+      </button>
+      <ul id={listId} className="demo-menu-list" hidden={!open} aria-label="Demo controls">
+        <li>
           <button
-            ref={nav.menuButtonRef}
             type="button"
-            className="btn btn-small nav-menu-btn"
-            aria-expanded={nav.expanded}
-            aria-controls="main-nav"
-            data-testid="nav-menu"
-            onClick={nav.toggle}
+            className="menu-item"
+            data-testid="start-guided-demo"
+            onClick={() => {
+              close(false);
+              picker.open(toggleRef.current);
+            }}
           >
-            <Icon name="menu" />
-            <span className="visually-hidden">{nav.expanded ? 'Collapse navigation' : 'Expand navigation'}</span>
+            <Icon name="compass" />
+            Start guided demo
           </button>
-        )}
-        {!nav.expanded || nav.drawer ? (
-          <NavLink to="/" className="brand-name" data-testid="header-brand">
-            <LogoMark size={26} />
-            The Doorman
-          </NavLink>
-        ) : null}
-        <span className="badge-demo" data-testid="demo-badge">
-          <Icon name="info" />
-          Demo — fictional data
-        </span>
-      </div>
-      <div className="topbar-actions">
-        <button type="button" className="btn btn-small" data-testid="start-guided-demo" onClick={(e) => picker.open(e.currentTarget)}>
-          <Icon name="compass" />
-          Start guided demo
-        </button>
-        <button
-          type="button"
-          className="btn btn-small"
-          aria-pressed={state.paused}
-          data-testid="pause-toggle"
-          onClick={() => dispatch({ type: 'TOGGLE_PAUSE' })}
-        >
-          <Icon name={state.paused ? 'play' : 'pause'} />
-          Pause processing{state.paused ? ': on' : ': off'}
-        </button>
-        <button ref={resetBtn} type="button" className="btn btn-small" data-testid="reset-demo" onClick={() => setConfirmReset(true)}>
-          <Icon name="reset" />
-          Reset demo
-        </button>
-      </div>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="menu-item"
+            aria-pressed={state.paused}
+            data-testid="pause-toggle"
+            onClick={() => {
+              dispatch({ type: 'TOGGLE_PAUSE' });
+              close(true);
+            }}
+          >
+            <Icon name={state.paused ? 'play' : 'pause'} />
+            Pause processing{state.paused ? ': on' : ': off'}
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="menu-item"
+            data-testid="reset-demo"
+            onClick={() => {
+              close(false);
+              setConfirmReset(true);
+            }}
+          >
+            <Icon name="reset" />
+            Reset demo…
+          </button>
+        </li>
+      </ul>
       <Dialog
         open={confirmReset}
         title="Reset the demo?"
         onClose={() => setConfirmReset(false)}
-        returnFocusTo={resetBtn.current}
+        returnFocusTo={toggleRef.current}
         testId="reset-dialog"
         footer={
           <>
@@ -86,9 +132,45 @@ function TopBar({ nav }: { nav: NavState }) {
           </>
         }
       >
-        <p>This removes every ticket you created, every decision and every log entry, then puts the starting tickets and their two-week history back. Pause processing is turned off.</p>
+        <p>This removes every ticket you created, every decision and every log entry, then puts the starting tickets and their history back. Pause processing is turned off.</p>
         <p className="muted">All data is fictional and stored only in this browser.</p>
       </Dialog>
+    </div>
+  );
+}
+
+function TopBar({ nav }: { nav: NavState }) {
+  return (
+    <header className="topbar">
+      <div className="brand">
+        {nav.drawer && (
+          <button
+            ref={nav.menuButtonRef}
+            type="button"
+            className="btn btn-small nav-menu-btn"
+            aria-expanded={nav.expanded}
+            aria-controls="main-nav"
+            data-testid="nav-menu"
+            onClick={nav.toggle}
+          >
+            <Icon name="menu" />
+            <span className="visually-hidden">{nav.expanded ? 'Collapse navigation' : 'Expand navigation'}</span>
+          </button>
+        )}
+        {!nav.expanded || nav.drawer ? (
+          <NavLink to="/" className="brand-name" data-testid="header-brand">
+            <LogoMark size={26} />
+            <span className="brand-text">The Doorman</span>
+          </NavLink>
+        ) : null}
+        <span className="badge-demo" data-testid="demo-badge">
+          <Icon name="info" />
+          Demo — fictional data
+        </span>
+      </div>
+      <div className="topbar-actions">
+        <DemoMenu />
+      </div>
     </header>
   );
 }

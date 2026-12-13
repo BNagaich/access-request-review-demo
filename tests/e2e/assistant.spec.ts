@@ -17,7 +17,7 @@ test.describe('Assistant', () => {
     const inc = page.getByTestId('check-inconsistencies');
     await expect(inc).toContainText('without the request comment');
     await expect(inc).toContainText('without the SSO dashboard group-add request');
-    await expect(inc).toContainText('HM_CATALOG_EDITOR was granted without an approved H1 item');
+    await expect(inc).toContainText('Catalog editor (HM_CATALOG_EDITOR) was granted without an approved H1 item');
     await expect(inc).toContainText('R7 allows 0 EUR for “Senior Analyst” in EMEA');
     await expect(page.getByTestId('check-human')).toContainText('Nothing is waiting on a person.');
     await expect(page.getByTestId('check-next')).toContainText('can’t be reopened');
@@ -39,8 +39,16 @@ test.describe('Assistant', () => {
   });
 
   test('imported record is marked in the queue and on the ticket', async ({ page }) => {
-    await page.goto('/#/queue');
+    await page.goto('/#/queue?closed=show');
     await expect(page.getByTestId('queue-row-REQ-1029')).toContainText('Imported record');
+    const badge = page.getByTestId('imported-badge-REQ-1029');
+    await expect(badge).toHaveAccessibleDescription(/Imported from an older system, before The Doorman's guards existed\. The assistant flags its inconsistencies\./);
+    await badge.focus();
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toBeHidden();
+    await badge.click();
+    await expect(page).toHaveURL(/#\/assistant\/check\?ticket=REQ-1029/);
     await page.goto('/#/ticket/REQ-1029');
     await expect(page.getByTestId('imported-banner')).toContainText('Imported record');
   });

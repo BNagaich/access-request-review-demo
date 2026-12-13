@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import type { Scenario } from '../../fixtures/scenarios';
 import type { AvailableAction } from '../../rules/process';
 import { effectiveType, needsDashboardGroup, requestComment } from '../../rules/rules';
-import { REQUEST_LABELS, REQUEST_TYPES, type RequestType, type Ticket } from '../../rules/types';
+import { REQUEST_TYPE_NAMES, REQUEST_TYPES, type RequestType, type Ticket } from '../../rules/types';
 import { useStore } from '../../state/store';
 import { ActionButton } from '../ActionButton';
 import { Dialog } from '../Dialog';
@@ -58,7 +58,7 @@ function CorrectType({ ticket, suggested, scenario, primary }: { ticket: Ticket;
   return (
     <Box title="R1 · Correct the request type" testId="action-correct-type">
       <p>
-        The user selected “{REQUEST_LABELS[ticket.selectedType]}”. Suggested by R1: “{REQUEST_LABELS[suggested]}”.
+        The user selected “{REQUEST_TYPE_NAMES[ticket.selectedType]}”. Suggested by R1: “{REQUEST_TYPE_NAMES[suggested]}”.
       </p>
       <div className="form-grid">
         <Field id={id} label="Corrected request type">
@@ -66,7 +66,7 @@ function CorrectType({ ticket, suggested, scenario, primary }: { ticket: Ticket;
             <select id={id} value={value} onChange={(e) => setValue(e.target.value as RequestType)} aria-describedby={d} data-testid="corrected-type">
               {REQUEST_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {REQUEST_LABELS[t]}
+                  {REQUEST_TYPE_NAMES[t]}
                 </option>
               ))}
             </select>
@@ -364,9 +364,7 @@ export function HumanActions({ ticket, actions, scenario, primaryIndex }: Props)
           case 'post_request_comment':
             return (
               <Box key={key} title="F1 · Request comment" testId="action-post-comment">
-                <p>
-                  Every ticket gets this comment (label for “{REQUEST_LABELS[effectiveType(ticket)]}”):
-                </p>
+                <p>Every ticket gets this comment: the request number and the process label for {REQUEST_TYPE_NAMES[effectiveType(ticket)].toLowerCase()} requests.</p>
                 <blockquote className="quote mono">{a.action.comment}</blockquote>
                 <ActionButton
                   variant={primary ? 'primary' : 'secondary'}

@@ -155,8 +155,8 @@ export const SCENARIOS: Scenario[] = [
     id: 'department-change',
     number: 6,
     title: 'Department change requested by user',
-    description: 'The user asks to move department. R12 checks it against the HR record; edit the value to try a mismatch.',
-    path: 'Intake → Identity checks → Account setup (R12) → Finish, or Closed incomplete on mismatch',
+    description: 'The user asks for a department the HR record doesn’t show yet, so R12 turns the request away. Change the value to “Finance” to see the match path.',
+    path: 'Intake → Identity checks → Account setup (R12 mismatch) → Closed incomplete, or Finish when it matches',
     rules: ['R1', 'R2', 'R3', 'R4', 'R10', 'R12', 'F1'],
     seedTicketId: 'REQ-1047',
     seedAgeHours: 26,
@@ -166,12 +166,12 @@ export const SCENARIOS: Scenario[] = [
       managerName: 'Dana Whitlock',
       managerEmail: 'dana.whitlock@example.com',
       summary: 'Department change for Noah Brennan',
-      description: 'I moved from Operations to Finance. Please update my procurement department.',
+      description: 'I am moving to the Marketing team next month. Please update my procurement department.',
       company: 'Halvorsen Medical Canada Ltd.',
-      requestedDepartment: 'Finance',
+      requestedDepartment: 'Marketing',
     },
-    demo: { requestedDepartment: 'Finance', closingComment: 'Department updated. Closing this ticket.' },
-    expectedOutcome: 'closed_complete',
+    demo: { requestedDepartment: 'Marketing', closingComment: 'Department updated. Closing this ticket.' },
+    expectedOutcome: 'closed_incomplete',
   },
   {
     id: 'extra-role',
@@ -312,6 +312,16 @@ export const SCENARIOS: Scenario[] = [
     expectedOutcome: 'closed_complete',
   },
 ];
+
+/** How the guided-demo picker groups the scenarios. */
+export const SCENARIO_GROUPS: { id: string; title: string; description: string; numbers: number[] }[] = [
+  { id: 'gets-in', title: 'Gets in', description: 'Every check passes and the ticket closes complete.', numbers: [1, 5, 8, 9] },
+  { id: 'turned-away', title: 'Turned away', description: 'A check fails and the ticket closes incomplete, with a comment telling the user what to fix.', numbers: [2, 3, 4, 6] },
+  { id: 'client-team', title: 'Needs the client team', description: 'Something only the client team can approve or fix. You play the client team.', numbers: [7, 10, 11, 12] },
+];
+
+/** The scenario to try first. */
+export const START_HERE = 1;
 
 export function getScenario(id: string | undefined): Scenario | undefined {
   return SCENARIOS.find((s) => s.id === id);

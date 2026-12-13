@@ -4,9 +4,11 @@ import { DistributionChart } from '../components/DistributionChart';
 import { EmptyState } from '../components/EmptyState';
 import { DoorIllustration } from '../components/Illustration';
 import { Icon, type IconName } from '../components/Icon';
-import { formatAge } from '../components/format';
+import { TimeAgo } from '../components/TimeAgo';
+import { WorkNextButton } from '../components/WorkNext';
 import { usePageTitle } from '../components/usePageTitle';
 import { getDefinition } from '../rules/definitions';
+import { humanize } from '../rules/data/names';
 import { computeDistribution } from '../state/distribution';
 import type { QueueStatus } from '../state/machine';
 import {
@@ -44,14 +46,7 @@ export function DashboardScreen() {
           <h1 id="welcome-h" data-testid="greeting">{greeting(now)}</h1>
           <p className="welcome-line" data-testid="door-line">{doorLine(kpis.unassigned)}</p>
           <div className="row">
-            {next ? (
-              <button type="button" className="btn btn-primary" data-testid="dash-work-next" onClick={() => navigate(`/ticket/${next.id}`)}>
-                Work next ticket ({next.id})
-                <Icon name="arrowRight" />
-              </button>
-            ) : (
-              <Link to="/queue" className="btn btn-primary">Open the queue</Link>
-            )}
+            {next ? <WorkNextButton tickets={tickets} testId="dash-work-next" /> : <Link to="/queue" className="btn btn-primary">Open the queue</Link>}
             <button type="button" className="btn" data-testid="dash-guided-demo" onClick={(e) => picker.open(e.currentTarget)}>
               <Icon name="compass" />
               Start guided demo
@@ -110,7 +105,7 @@ export function DashboardScreen() {
                 buckets={dist.byType}
                 activeKey=""
                 actionHint={HINT}
-                onToggle={(k) => navigate(queueLink({ type: k }))}
+                onToggle={(k) => navigate(queueLink({ type: k, closed: true }))}
               />
             </div>
           </>
@@ -144,14 +139,13 @@ export function DashboardScreen() {
             <EmptyState icon="inbox" title="Nothing waiting on the client team." />
           ) : (
             <ol className="pending-list">
-              {pending.map(({ item, ticket, ageHours }) => (
+              {pending.map(({ item, ticket }) => (
                 <li key={item.id}>
                   <Link to={`/approvals/${item.id}`} data-testid={`pending-${item.id}`}>
                     {item.id} · {ticket.id} · {ticket.requester.name}
                   </Link>
                   <span className="muted small">
-                    {item.what} · waiting {formatAge(item.createdAt, now.getTime())}
-                    <span className="visually-hidden"> ({Math.round(ageHours)} hours)</span>
+                    {humanize(item.what)} · waiting <TimeAgo iso={item.createdAt} now={now.getTime()} />
                   </span>
                 </li>
               ))}

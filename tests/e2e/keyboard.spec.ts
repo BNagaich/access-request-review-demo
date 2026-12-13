@@ -5,6 +5,8 @@ async function keyboardStart(page: Page, scenarioId: string) {
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByText('Skip to main content')).toBeFocused();
+  await keyActivate(page, 'demo-menu');
+  await expect(page.getByTestId('demo-menu')).toHaveAttribute('aria-expanded', 'true');
   await keyActivate(page, 'start-guided-demo');
   await expect(page.getByTestId('scenario-picker')).toBeVisible();
   await keyActivate(page, `scenario-${scenarioId}`);

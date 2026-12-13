@@ -1,6 +1,6 @@
 // Counts and percentages for the Queue's "Ticket distribution" panel. Pure.
 import { effectiveType } from '../rules/rules';
-import { REQUEST_LABELS, REQUEST_TYPES, type RequestType, type Ticket } from '../rules/types';
+import { REQUEST_TYPE_NAMES, REQUEST_TYPES, type RequestType, type Ticket } from '../rules/types';
 import { QUEUE_STATUSES, queueStatus, type QueueStatus } from './machine';
 
 export interface Bucket<K extends string> {
@@ -21,7 +21,7 @@ export interface Distribution {
 
 const pct = (n: number, total: number) => (total === 0 ? 0 : Math.round((n / total) * 100));
 
-export function computeDistribution(tickets: Pick<Ticket, 'state' | 'correctedType' | 'selectedType'>[]): Distribution {
+export function computeDistribution(tickets: Pick<Ticket, 'state' | 'correctedType' | 'selectedType' | 'assignee'>[]): Distribution {
   const total = tickets.length;
   const s = new Map<QueueStatus, number>(QUEUE_STATUSES.map((k) => [k, 0]));
   const t = new Map<RequestType, number>(REQUEST_TYPES.map((k) => [k, 0]));
@@ -31,7 +31,7 @@ export function computeDistribution(tickets: Pick<Ticket, 'state' | 'correctedTy
     t.set(type, t.get(type)! + 1);
   }
   const byStatus = QUEUE_STATUSES.map((key) => ({ key, label: key, count: s.get(key)!, percent: pct(s.get(key)!, total) }));
-  const byType = REQUEST_TYPES.map((key, i) => ({ key, label: REQUEST_LABELS[key], count: t.get(key)!, percent: pct(t.get(key)!, total), i }))
+  const byType = REQUEST_TYPES.map((key, i) => ({ key, label: REQUEST_TYPE_NAMES[key], count: t.get(key)!, percent: pct(t.get(key)!, total), i }))
     .sort((a, b) => b.count - a.count || a.i - b.i)
     .map(({ i: _i, ...rest }) => rest);
   return { total, byStatus, byType };

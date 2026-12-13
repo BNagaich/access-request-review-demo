@@ -5,15 +5,18 @@ import { Dialog } from '../components/Dialog';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { DecisionPill, StatusPill } from '../components/Status';
-import { formatAge, formatTime } from '../components/format';
+import { formatTime } from '../components/format';
+import { TimeAgo } from '../components/TimeAgo';
+import { humanize } from '../rules/data/names';
 import { usePageTitle } from '../components/usePageTitle';
 import { getScenario } from '../fixtures/scenarios';
 import { getDefinition } from '../rules/definitions';
 import { effectiveType } from '../rules/rules';
-import { REQUEST_LABELS, type ApprovalItem, type Ticket } from '../rules/types';
+import { REQUEST_TYPE_NAMES, type ApprovalItem, type Ticket } from '../rules/types';
 import { queueStatus } from '../state/machine';
 import { useStore } from '../state/store';
 import { NotFoundScreen } from './NotFoundScreen';
+import { Email } from '../components/ticket/SidePanels';
 
 function allItems(tickets: Record<string, Ticket>): { item: ApprovalItem; ticket: Ticket }[] {
   return Object.values(tickets).flatMap((t) => t.approvals.map((item) => ({ item, ticket: t })));
@@ -58,19 +61,21 @@ export function ApprovalsScreen() {
               <tbody>
                 {pending.map(({ item, ticket }) => (
                   <tr key={item.id} data-testid={`approval-row-${item.id}`}>
-                    <th scope="row">
+                    <th scope="row" className="nowrap">
                       <Link to={`/approvals/${item.id}`} data-testid={`open-${item.id}`}>
                         Open {item.id}
                       </Link>
                     </th>
                     <td>
-                      <Link to={`/ticket/${ticket.id}`}>{ticket.id}</Link> · {ticket.requester.name}
+                      <Link to={`/ticket/${ticket.id}`} className="nowrap">{ticket.id}</Link> · {ticket.requester.name}
                     </td>
                     <td>
-                      <span className="tag tag-human">{item.kind}</span> {item.what}
+                      <span className="tag tag-human">{item.kind}</span> {humanize(item.what)}
                     </td>
                     <td>Client team</td>
-                    <td>{formatAge(item.createdAt, now)}</td>
+                    <td className="nowrap">
+                      <TimeAgo iso={item.createdAt} now={now} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -95,17 +100,17 @@ export function ApprovalsScreen() {
               <tbody>
                 {decided.map(({ item, ticket }) => (
                   <tr key={item.id}>
-                    <th scope="row">
+                    <th scope="row" className="nowrap">
                       <Link to={`/approvals/${item.id}`}>{item.id}</Link>
                     </th>
-                    <td>
+                    <td className="nowrap">
                       <Link to={`/ticket/${ticket.id}`}>{ticket.id}</Link>
                     </td>
-                    <td>{item.what}</td>
+                    <td>{humanize(item.what)}</td>
                     <td>
                       <DecisionPill status={item.status === 'approved' ? 'pass' : 'fail'} /> {item.status === 'approved' ? 'Approved' : `Rejected: ${item.reason}`}
                     </td>
-                    <td>{item.decidedAt ? formatTime(item.decidedAt) : '—'}</td>
+                    <td className="nowrap">{item.decidedAt ? <TimeAgo iso={item.decidedAt} now={now} after=" ago" /> : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -162,14 +167,16 @@ export function ApprovalDetailScreen() {
               <Link to={`/ticket/${ticket.id}`} data-testid="approval-ticket-link">
                 {ticket.id}
               </Link>{' '}
-              · {REQUEST_LABELS[effectiveType(ticket)]} · <StatusPill status={queueStatus(ticket)} />
+              · {REQUEST_TYPE_NAMES[effectiveType(ticket)]} · <StatusPill status={queueStatus(ticket)} />
             </dd>
             <dt>Requester</dt>
             <dd>
-              {ticket.requester.name} ({ticket.requester.email})
+              {ticket.requester.name}
+              <br />
+              <Email value={ticket.requester.email} />
             </dd>
             <dt>What is requested</dt>
-            <dd data-testid="approval-what">{item.what}</dd>
+            <dd data-testid="approval-what">{humanize(item.what)}</dd>
             <dt>Justification</dt>
             <dd data-testid="approval-justification">{item.justification}</dd>
             <dt>Who must act</dt>

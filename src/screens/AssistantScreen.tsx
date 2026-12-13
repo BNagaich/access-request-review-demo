@@ -6,6 +6,7 @@ import { usePageTitle } from '../components/usePageTitle';
 import { SUGGESTED_QUESTIONS, askRules, type Answer } from '../rules/assistant/ask';
 import { checkTicket, type CheckLine } from '../rules/assistant/checkTicket';
 import { REFERENCE_TABLES, referenceHref } from '../rules/reference';
+import { humanize } from '../rules/data/names';
 import type { RefLink } from '../rules/types';
 import { useAssistantHistory } from '../state/assistantHistory';
 import { ruleContext } from '../state/context';
@@ -48,7 +49,7 @@ function Lines({ title, lines, empty, testId, tone }: { title: string; lines: Ch
               <Link to={referenceHref('rules', l.ruleId)} className="rule-id">
                 {l.ruleId}
               </Link>{' '}
-              {l.text}
+              {humanize(l.text)}
               {l.refs.length > 1 && <Sources refs={l.refs.slice(1)} label="Reference" />}
             </li>
           ))}
@@ -113,7 +114,7 @@ function CheckPanel() {
                   {r}
                 </Link>
               ))}{' '}
-              {report.next.text}
+              {humanize(report.next.text)}
             </p>
           </section>
           <Lines title="Inconsistencies" lines={report.inconsistencies} empty="None found." testId="check-inconsistencies" tone="warn" />
@@ -230,7 +231,7 @@ function AskPanel() {
             <h4 className="ask-q">You asked: {a.question}</h4>
             <div className="ask-a">
               <h5>{a.heading}</h5>
-              <p>{a.text}</p>
+              <p>{humanize(a.text)}</p>
               {a.kind === 'no_match' ? (
                 <p>
                   <Link to="/reference/rules">Browse Reference</Link>

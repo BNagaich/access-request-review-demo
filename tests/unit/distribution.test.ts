@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { computeDistribution, niceTicks } from '../../src/state/distribution';
 import type { RequestType, TicketState } from '../../src/rules/types';
 
-const t = (state: TicketState, selectedType: RequestType = 'new_access', correctedType?: RequestType) => ({ state, selectedType, correctedType });
+// Any ticket a specialist has acted on is assigned; only untouched open tickets are not.
+const t = (state: TicketState, selectedType: RequestType = 'new_access', correctedType?: RequestType, assignee: string | undefined = state === 'open' && !correctedType ? undefined : 'You (demo specialist)') => ({
+  state,
+  selectedType,
+  correctedType,
+  assignee,
+});
 
 describe('computeDistribution', () => {
   it('handles an empty list', () => {
@@ -22,7 +28,7 @@ describe('computeDistribution', () => {
   it('buckets statuses in workflow order with whole-number percentages', () => {
     const d = computeDistribution([
       t('open'),
-      t('open', 'new_access', 'reactivate_account'), // corrected → someone started it
+      t('open', 'new_access', 'reactivate_account'), // corrected → picked up by the specialist
       t('identity_check'),
       t('account_setup'),
       t('finishing'),
@@ -53,7 +59,7 @@ describe('computeDistribution', () => {
       ['reactivate_account', 1, 25],
       ['new_access', 0, 0],
     ]);
-    expect(d.byType[0].label).toBe('update next approver');
+    expect(d.byType[0].label).toBe('Update next approver');
   });
 
   it('counts the seeded queue', async () => {

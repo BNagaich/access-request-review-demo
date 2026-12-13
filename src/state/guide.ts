@@ -2,7 +2,7 @@
 import type { Scenario } from '../fixtures/scenarios';
 import { currentStage, isClosed, type StageEvaluation } from '../rules/process';
 import { effectiveType } from '../rules/rules';
-import { REQUEST_LABELS, type Ticket } from '../rules/types';
+import { REQUEST_TYPE_NAMES, type Ticket } from '../rules/types';
 
 export interface Guide {
   text: string[];
@@ -33,11 +33,11 @@ export function guideFor(ticket: Ticket, ev: StageEvaluation, sc: Scenario): Gui
           text: [
             `R1 found a contradiction between the type the user picked and the records. Choose the correct type and select “Apply correction”.`,
           ],
-          expect: sc.demo.correctedType ? `This scenario expects: correct the type to “${REQUEST_LABELS[sc.demo.correctedType]}”.` : undefined,
+          expect: sc.demo.correctedType ? `This scenario expects: correct the type to “${REQUEST_TYPE_NAMES[sc.demo.correctedType]}”.` : undefined,
         };
       }
       if (ticket.correctedType) {
-        return { text: [`You corrected the type to “${REQUEST_LABELS[effectiveType(ticket)]}”. The process now follows that path. Select “Next stage” to start the identity checks.`] };
+        return { text: [`You corrected the type to “${REQUEST_TYPE_NAMES[effectiveType(ticket)]}”. The process now follows that path. Select “Next stage” to start the identity checks.`] };
       }
       return { text: ['This is the Intake stage. Rule R1 confirmed the request type against the records. Select “Next stage” to confirm the type and run the identity checks.'] };
     }
@@ -63,7 +63,7 @@ export function guideFor(ticket: Ticket, ev: StageEvaluation, sc: Scenario): Gui
       }
       if (close && r12) {
         text.push(`You entered “${ticket.requestedDepartment}”, which does not match the HR record. R12 says the ticket closes as incomplete. Select “Close as incomplete”, or correct the department and check again.`);
-        return { text, expect: `This scenario's sample value is “${sc.demo.requestedDepartment}”, which matches.` };
+        return { text, expect: 'This scenario expects: close as incomplete. You can also type “Finance” and check again to see the match path.' };
       }
       if (close) {
         text.push('A setup rule failed, so the ticket must close as incomplete. Select “Close as incomplete” and confirm.');

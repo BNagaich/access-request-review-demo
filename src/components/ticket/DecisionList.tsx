@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { getDefinition } from '../../rules/definitions';
+import { humanize } from '../../rules/data/names';
 import { referenceHref } from '../../rules/reference';
 import type { DecisionRow } from '../../rules/process';
 import type { InputValue } from '../../rules/types';
@@ -8,9 +9,9 @@ import { DecisionPill } from '../Status';
 
 export function fmt(v: InputValue): string {
   if (v === null || v === undefined || v === '') return '—';
-  if (Array.isArray(v)) return v.length ? v.join(', ') : 'none';
+  if (Array.isArray(v)) return v.length ? humanize(v.join(', ')) : 'none';
   if (typeof v === 'boolean') return v ? 'yes' : 'no';
-  return String(v);
+  return humanize(String(v));
 }
 
 function Inputs({ inputs }: { inputs: Record<string, InputValue> }) {
@@ -43,7 +44,7 @@ export function Why({ row }: { row: DecisionRow }) {
         </p>
         <Inputs inputs={row.result.inputs} />
         <p style={{ marginTop: 8 }}>
-          <strong>Result:</strong> {row.result.reason}
+          <strong>Result:</strong> {humanize(row.result.reason)}
         </p>
         <ul className="why-links">
           <li>
@@ -75,7 +76,7 @@ export function DecisionList({ rows }: { rows: DecisionRow[] }) {
             <span className={`tag ${r.isHuman ? 'tag-human' : ''}`}>{r.isHuman ? 'Human' : 'Rule'}</span>
             <DecisionPill status={r.result.result} />
           </div>
-          <p className="decision-reason">{r.result.reason}</p>
+          <p className="decision-reason">{humanize(r.result.reason)}</p>
           <Inputs inputs={r.result.inputs} />
           {!r.isHuman && <Why row={r} />}
           {r.isHuman && (

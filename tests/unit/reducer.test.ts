@@ -320,6 +320,7 @@ describe('every scenario reaches its expected outcome via the reducer', () => {
       if (sc.demo.correctedType) s = run(s, [{ type: 'CORRECT_TYPE', ticketId: id, requestType: sc.demo.correctedType }]);
       s = run(s, [{ type: 'ADVANCE', ticketId: id }]);
       if (sc.expectedOutcome === 'closed_incomplete') {
+        if (!sc.rules.includes('R5')) s = run(s, [{ type: 'ADVANCE', ticketId: id }]); // R12 fails at Account setup
         s = run(s, [{ type: 'CLOSE_INCOMPLETE', ticketId: id }]);
         expect(T(s, id).state).toBe('closed_incomplete');
         return;

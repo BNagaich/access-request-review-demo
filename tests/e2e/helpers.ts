@@ -1,8 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Open the top-bar Demo menu (if closed) and choose one of its items. */
+export async function demo(page: Page, item: 'start-guided-demo' | 'pause-toggle' | 'reset-demo') {
+  const menu = page.getByTestId('demo-menu');
+  if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+  await page.getByTestId(item).click();
+}
+
 export async function startScenario(page: Page, scenarioId: string): Promise<string> {
   await page.goto('/');
-  await page.getByTestId('start-guided-demo').click();
+  await demo(page, 'start-guided-demo');
   await page.getByTestId(`scenario-${scenarioId}`).click();
   const heading = page.getByTestId('ticket-heading');
   await expect(heading).toBeVisible();

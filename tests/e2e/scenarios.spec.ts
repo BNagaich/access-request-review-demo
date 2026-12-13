@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  closeIncomplete, decideApproval, expectComments, expectLog, expectStage, expectStatus, finishComplete, next, startScenario,
+  closeIncomplete, decideApproval, demo, expectComments, expectLog, expectStage, expectStatus, finishComplete, next, startScenario,
 } from './helpers';
 
 test.describe('Guided scenarios (mouse)', () => {
@@ -69,9 +69,10 @@ test.describe('Guided scenarios (mouse)', () => {
     const id = await startScenario(page, 'department-change');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
-    await expect(page.getByTestId('requested-department')).toHaveValue('Finance');
-    await expect(page.getByTestId('decision-R12')).toHaveAttribute('data-status', 'pass');
+    await expect(page.getByTestId('decision-R12')).toHaveAttribute('data-status', 'fail');
+    await page.getByTestId('requested-department').fill('Finance');
     await page.getByTestId('check-department').click();
+    await expect(page.getByTestId('decision-R12')).toHaveAttribute('data-status', 'pass');
     await next(page, 'Finish');
     await finishComplete(page);
     await expectComments(page, [`${id} — update access`, 'Department updated']);
@@ -82,8 +83,7 @@ test.describe('Guided scenarios (mouse)', () => {
     const id = await startScenario(page, 'department-change');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
-    await page.getByTestId('requested-department').fill('Marketing');
-    await page.getByTestId('check-department').click();
+    await expect(page.getByTestId('requested-department')).toHaveValue('Marketing');
     await expect(page.getByTestId('decision-R12')).toHaveAttribute('data-status', 'fail');
     await expect(page.getByTestId('guide-body')).toContainText('does not match');
     await closeIncomplete(page);
@@ -141,7 +141,7 @@ test.describe('Guided scenarios (mouse)', () => {
     await expect(page.getByTestId('corrected-type')).toHaveValue('reactivate_account');
     await page.getByTestId('apply-correction').click();
     await expect(page.getByTestId('decision-R1')).toHaveAttribute('data-status', 'pass');
-    await expect(page.getByTestId('ticket-heading')).toContainText('reactivate account');
+    await expect(page.getByTestId('ticket-heading')).toContainText('Reactivate account');
     await next(page, 'Identity checks');
     await next(page, 'Account setup');
     await next(page, 'Finish');
@@ -225,7 +225,9 @@ test.describe('App-level behaviour', () => {
     await expect(page).toHaveTitle('Dashboard · The Doorman');
     await page.getByTestId('nav-queue').click();
     await expect(page).toHaveTitle('Queue · The Doorman');
-    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(25);
+    // Open work only by default; closed tickets are counted and hidden.
+    await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(15);
+    await expect(page.getByTestId('closed-toggle')).toHaveText('10 closed tickets hidden — Show 10 closed tickets');
   });
 
   test('work next ticket opens the oldest open ticket', async ({ page }) => {
@@ -247,29 +249,31 @@ test.describe('App-level behaviour', () => {
 
   test('pause processing disables actions with a reason and is logged', async ({ page }) => {
     await page.goto('/#/ticket/REQ-1042');
-    await page.getByTestId('pause-toggle').click();
+    await demo(page, 'pause-toggle');
     await expect(page.getByTestId('paused-banner')).toBeVisible();
+    await expect(page.getByTestId('demo-menu')).toContainText('Paused');
     await expect(page.getByTestId('next-stage')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('stage-panel').getByTestId('disabled-reason').first()).toContainText('Paused');
     await page.getByTestId('next-stage').click({ force: true });
     await expectStage(page, 'Intake');
-    await page.getByTestId('pause-toggle').click();
+    await demo(page, 'pause-toggle');
     await next(page, 'Identity checks');
     await page.goto('/#/log?actor=Specialist');
-    await expect(page.getByTestId('log-table')).toContainText('Processing paused');
-    await expect(page.getByTestId('log-table')).toContainText('Processing resumed');
+    const app = page.getByTestId('log-group-app');
+    await expect(app).toContainText('Processing paused');
+    await expect(app).toContainText('Processing resumed');
   });
 
   test('reset demo asks for confirmation and restores the seed', async ({ page }) => {
     await startScenario(page, 'new-access-pass');
-    await page.getByTestId('reset-demo').click();
+    await demo(page, 'reset-demo');
     await expect(page.getByTestId('reset-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('reset-dialog')).not.toBeVisible();
-    await expect(page.getByTestId('reset-demo')).toBeFocused();
-    await page.getByTestId('reset-demo').click();
+    await expect(page.getByTestId('demo-menu')).toBeFocused();
+    await demo(page, 'reset-demo');
     await page.getByTestId('confirm-reset').click();
-    await page.goto('/#/queue');
+    await page.goto('/#/queue?closed=show');
     await expect(page.getByTestId('queue-table').locator('tbody tr')).toHaveCount(25);
   });
 

@@ -19,11 +19,15 @@ export function canTransition(from: TicketState, to: TicketState): boolean {
 export const QUEUE_STATUSES = ['Unassigned', 'In progress', 'Waiting on client team', 'Closed complete', 'Closed incomplete'] as const;
 export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
-/** "Unassigned" = open and nobody has acted on it yet (no type correction, not past Intake). */
-export function queueStatus(ticket: Pick<Ticket, 'state' | 'correctedType'>): QueueStatus {
+/** The one specialist in this demo. */
+export const DEMO_SPECIALIST = 'You (demo specialist)';
+
+/** Open work: what the queue shows by default. */
+export const OPEN_STATUSES: QueueStatus[] = ['Unassigned', 'In progress', 'Waiting on client team'];
+
+/** "Unassigned" = open and nobody has picked it up. Picking it up, or any specialist action, assigns it. */
+export function queueStatus(ticket: Pick<Ticket, 'state' | 'assignee'>): QueueStatus {
   switch (ticket.state) {
-    case 'open':
-      return ticket.correctedType ? 'In progress' : 'Unassigned';
     case 'awaiting_approval':
       return 'Waiting on client team';
     case 'closed_complete':
@@ -31,6 +35,6 @@ export function queueStatus(ticket: Pick<Ticket, 'state' | 'correctedType'>): Qu
     case 'closed_incomplete':
       return 'Closed incomplete';
     default:
-      return 'In progress';
+      return ticket.assignee ? 'In progress' : 'Unassigned';
   }
 }

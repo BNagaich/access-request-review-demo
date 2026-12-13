@@ -3,7 +3,7 @@ import { reducer } from './reducer';
 import { buildInitialState } from './seed';
 import type { Action, AppState } from './types';
 
-const STORAGE_KEY = 'the-doorman:v2';
+const STORAGE_KEY = 'the-doorman:v3';
 
 function load(): AppState {
   try {
@@ -57,7 +57,7 @@ export function useStore(): StoreValue {
 /** Reason every action is disabled, if processing is paused. */
 export function usePauseReason(): string | undefined {
   const { state } = useStore();
-  return state.paused ? 'Paused: turn off "Pause processing" in the top bar to continue.' : undefined;
+  return state.paused ? 'Paused: select “Resume processing” in the banner (or Demo → Pause processing) to continue.' : undefined;
 }
 
 // ---------- Screen-reader announcements ----------

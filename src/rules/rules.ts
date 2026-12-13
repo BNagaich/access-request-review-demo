@@ -13,6 +13,7 @@ export function formatMoney(n: number, currency: string | null | undefined): str
 }
 import {
   REQUEST_LABELS,
+  REQUEST_TYPE_NAMES,
   type ApprovalKind,
   type HrRecord,
   type ProcurementAccount,
@@ -83,7 +84,7 @@ export const R1: RuleFn = (ticket, _hr, directory): RuleResult => {
   const current = effectiveType(ticket);
   const accountState = account ? (account.active ? 'active' : 'inactive') : 'none';
   const inputs = {
-    'Type selected on ticket': REQUEST_LABELS[selected],
+    'Type selected on ticket': REQUEST_TYPE_NAMES[selected],
     'Procurement account': accountState,
     'Ticket text': ticket.description,
   };
@@ -94,9 +95,9 @@ export const R1: RuleFn = (ticket, _hr, directory): RuleResult => {
 
   if (options.includes(current)) {
     const reason = ticket.correctedType
-      ? `Corrected by specialist from "${REQUEST_LABELS[selected]}" to "${REQUEST_LABELS[current]}".`
-      : `"${REQUEST_LABELS[current]}" is consistent with the records (account: ${accountState}).`;
-    return { result: 'pass', reason, inputs, outputs: { type: REQUEST_LABELS[current] } };
+      ? `Corrected by specialist from “${REQUEST_TYPE_NAMES[selected]}” to “${REQUEST_TYPE_NAMES[current]}”.`
+      : `“${REQUEST_TYPE_NAMES[current]}” is consistent with the records (account: ${accountState}).`;
+    return { result: 'pass', reason, inputs, outputs: { type: REQUEST_TYPE_NAMES[current] } };
   }
   const why =
     accountState === 'none'
@@ -106,7 +107,7 @@ export const R1: RuleFn = (ticket, _hr, directory): RuleResult => {
         : 'the user already has an active account';
   return {
     result: 'needs_action',
-    reason: `Contradiction: "${REQUEST_LABELS[current]}" was selected, but ${why}. Suggested type: "${REQUEST_LABELS[suggested]}".`,
+    reason: `Contradiction: “${REQUEST_TYPE_NAMES[current]}” was selected, but ${why}. Suggested type: “${REQUEST_TYPE_NAMES[suggested]}”.`,
     inputs,
     outputs: { suggestedType: suggested },
   };
@@ -392,7 +393,7 @@ export function needsDashboardGroup(ticket: Ticket): boolean {
 const F2_REFS = [{ table: 'comment-templates' as const, rowId: 'group-add-request', label: 'Comment templates: dashboard group add request' }];
 
 export const F2: RuleFn = (ticket) => {
-  const inputs = { 'Request type': REQUEST_LABELS[effectiveType(ticket)] };
+  const inputs = { 'Request type': REQUEST_TYPE_NAMES[effectiveType(ticket)] };
   if (!needsDashboardGroup(ticket)) return { result: 'not_applicable', reason: 'Only new and reactivated accounts need the SSO dashboard group.', inputs };
   if (ticket.groupAddRequestedFrom) {
     return { result: 'pass', reason: `Requested from the ${ticket.groupAddRequestedFrom.toLowerCase()}.`, inputs, refs: F2_REFS };

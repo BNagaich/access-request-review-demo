@@ -1,80 +1,99 @@
+import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { humanize, withName } from '../../rules/data/names';
 import type { AccountPreview } from '../../rules/process';
 import type { HrRecord, Ticket } from '../../rules/types';
-import { REQUEST_LABELS } from '../../rules/types';
-import { formatTime } from '../format';
+import { REQUEST_TYPE_NAMES } from '../../rules/types';
+import { formatExact, formatTime } from '../format';
 import { Icon } from '../Icon';
 
-export function TicketFields({ ticket }: { ticket: Ticket }) {
-  const rows: [string, string | undefined][] = [
-    ['Request number', ticket.id],
-    ['Summary', ticket.summary],
-    ['Description', ticket.description],
-    ['Type selected', REQUEST_LABELS[ticket.selectedType]],
-    ['Type corrected to', ticket.correctedType ? REQUEST_LABELS[ticket.correctedType] : undefined],
-    ['Requester', `${ticket.requester.name} (${ticket.requester.email})`],
-    ['Employee ID', ticket.requester.employeeId],
-    ['Manager', `${ticket.managerName} (${ticket.managerEmail})`],
-    ['Company', ticket.company],
-    ['Extra roles requested', ticket.requestedExtraRoles.join(', ') || undefined],
-    ['Extra groups requested', ticket.requestedExtraGroups.join(', ') || undefined],
-    ['Mirror user', ticket.mirrorUserEmail],
-    ['New next approver', ticket.newNextApprover],
-    ['Requested department', ticket.requestedDepartment],
-    ['Project (H3)', ticket.necessity?.project],
-    ['Reason (H3)', ticket.necessity?.reason],
-    ['Created', formatTime(ticket.createdAt)],
-  ];
+/** An email on its own line, allowed to break only after "." or "-" and before "@". */
+export function Email({ value }: { value: string }) {
+  const parts = value.split(/(?<=[.-])|(?=@)/);
   return (
-    <section className="card" aria-labelledby="tf-h" data-testid="ticket-fields">
-      <h2 id="tf-h">Ticket fields</h2>
-      <p className="small muted">From the Ticket system (mock).</p>
-      <dl className="fields">
-        {rows
-          .filter(([, v]) => v !== undefined)
-          .map(([k, v]) => (
-            <div key={k} style={{ display: 'contents' }}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-      </dl>
-    </section>
+    <span className="email">
+      {parts.map((p, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {p}
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
-export function HrComparison({ ticket, hr }: { ticket: Ticket; hr: HrRecord | undefined }) {
-  if (!hr) {
-    return (
-      <section className="card" aria-labelledby="hr-h" data-testid="hr-compare">
-        <h2 id="hr-h">Ticket vs HR record</h2>
-        <p className="mismatch">
-          <Icon name="x" />
-          No HR record found for {ticket.requester.email}.
-        </p>
-      </section>
-    );
-  }
-  const n = (s: string) => s.trim().toLowerCase();
-  const rows: { field: string; t: string; h: string; same: boolean }[] = [
-    { field: 'Name', t: ticket.requester.name, h: `${hr.legalFirstName} ${hr.lastName}`, same: n(ticket.requester.name) === n(`${hr.legalFirstName} ${hr.lastName}`) },
-    { field: 'Email', t: ticket.requester.email, h: hr.email, same: n(ticket.requester.email) === n(hr.email) },
-    { field: 'Manager', t: ticket.managerName, h: hr.managerName, same: n(ticket.managerName) === n(hr.managerName) || n(ticket.managerEmail) === n(hr.managerEmail) },
-    { field: 'Company', t: ticket.company, h: hr.company, same: n(ticket.company) === n(hr.company) },
+function Person({ name, email }: { name: string; email?: string }) {
+  return (
+    <>
+      <span className="person-name">{name}</span>
+      {email && <Email value={email} />}
+    </>
+  );
+}
+
+const n = (s: string) => s.trim().toLowerCase();
+
+/** One panel: what the ticket says, then the ticket compared with the HR record, then any extras requested. */
+export function TicketDetails({ ticket, hr }: { ticket: Ticket; hr: HrRecord | undefined }) {
+  const head: [string, ReactNode][] = [
+    ['Summary', ticket.summary],
+    ['Description', ticket.description],
+    ['Type', ticket.correctedType ? `${REQUEST_TYPE_NAMES[ticket.correctedType]} (corrected from ${REQUEST_TYPE_NAMES[ticket.selectedType]})` : REQUEST_TYPE_NAMES[ticket.selectedType]],
+    ['Employee ID', ticket.requester.employeeId],
+    ['Created', formatExact(ticket.createdAt)],
+  ];
+  const extras: [string, string | undefined][] = [
+    ['Extra roles requested', ticket.requestedExtraRoles.map(withName).join(', ') || undefined],
+    ['Extra groups requested', ticket.requestedExtraGroups.map(withName).join(', ') || undefined],
+    ['Mirror user', ticket.mirrorUserEmail],
+    ['Project (H3)', ticket.necessity?.project],
+    ['Reason (H3)', ticket.necessity?.reason],
+  ];
+  const rows: { field: string; t: ReactNode; h: ReactNode; same: boolean }[] = [
+    {
+      field: 'Requester',
+      t: <Person name={ticket.requester.name} email={ticket.requester.email} />,
+      h: hr ? <Person name={`${hr.legalFirstName} ${hr.lastName}`} email={hr.email} /> : 'Not found',
+      same: !!hr && n(ticket.requester.name) === n(`${hr.legalFirstName} ${hr.lastName}`) && n(ticket.requester.email) === n(hr.email),
+    },
+    {
+      field: 'Manager',
+      t: <Person name={ticket.managerName} email={ticket.managerEmail} />,
+      h: hr ? <Person name={hr.managerName} email={hr.managerEmail} /> : '—',
+      same: !!hr && (n(ticket.managerName) === n(hr.managerName) || n(ticket.managerEmail) === n(hr.managerEmail)),
+    },
+    { field: 'Company', t: ticket.company, h: hr?.company ?? '—', same: !!hr && n(ticket.company) === n(hr.company) },
   ];
   if (ticket.requestedDepartment !== undefined) {
-    rows.push({ field: 'Department', t: ticket.requestedDepartment || '—', h: hr.department, same: n(ticket.requestedDepartment) === n(hr.department) });
+    rows.push({ field: 'Department', t: ticket.requestedDepartment || '—', h: hr?.department ?? '—', same: !!hr && n(ticket.requestedDepartment) === n(hr.department) });
   }
   if (ticket.newNextApprover !== undefined) {
-    rows.push({ field: 'Next approver', t: ticket.newNextApprover, h: hr.managerName, same: n(ticket.newNextApprover) === n(hr.managerName) });
+    rows.push({ field: 'Next approver', t: ticket.newNextApprover, h: hr?.managerName ?? '—', same: !!hr && n(ticket.newNextApprover) === n(hr.managerName) });
   }
   return (
-    <section className="card" aria-labelledby="hr-h" data-testid="hr-compare">
-      <h2 id="hr-h">Ticket vs HR record</h2>
-      <p className="small muted">
-        HR record {hr.employeeId}: {hr.title}, {hr.department}, {hr.country} ({hr.region}), {hr.active ? 'active' : 'inactive'}.
-      </p>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Ticket compared with HR record">
+    <section className="card" aria-labelledby="td-h" data-testid="ticket-details">
+      <h2 id="td-h">Ticket</h2>
+      <p className="small muted">From the Ticket system (mock), checked against the HR system (mock).</p>
+      <dl className="fields" data-testid="ticket-fields">
+        {head.map(([k, v]) => (
+          <div key={k} style={{ display: 'contents' }}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 id="hr-h" className="subhead">Ticket vs HR record</h3>
+      {hr ? (
+        <p className="small muted">
+          HR record {hr.employeeId}: {hr.title}, {hr.department}, {hr.country} ({hr.region}), {hr.active ? 'active' : 'inactive'}.
+        </p>
+      ) : (
+        <p className="mismatch">
+          <Icon name="x" />
+          No HR record found for this requester.
+        </p>
+      )}
+      <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="hr-h" data-testid="hr-compare">
         <table className="compare">
           <thead>
             <tr>
@@ -90,24 +109,40 @@ export function HrComparison({ ticket, hr }: { ticket: Ticket; hr: HrRecord | un
                 <td>{r.t}</td>
                 <td>
                   {r.h}
-                  <br />
-                  {r.same ? (
-                    <span className="match">
-                      <Icon name="check" />
-                      Matches
-                    </span>
-                  ) : (
-                    <span className="mismatch" data-testid={`mismatch-${r.field.toLowerCase().replace(/\s/g, '-')}`}>
-                      <Icon name="alert" />
-                      Doesn't match
-                    </span>
-                  )}
+                  <span className="compare-result">
+                    {r.same ? (
+                      <span className="match">
+                        <Icon name="check" />
+                        Matches
+                      </span>
+                    ) : (
+                      <span className="mismatch" data-testid={`mismatch-${r.field.toLowerCase().replace(/\s/g, '-')}`}>
+                        <Icon name="alert" />
+                        Doesn't match
+                      </span>
+                    )}
+                  </span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {extras.some(([, v]) => v !== undefined) && (
+        <>
+          <h3 className="subhead">Also requested</h3>
+          <dl className="fields">
+            {extras
+              .filter(([, v]) => v !== undefined)
+              .map(([k, v]) => (
+                <div key={k} style={{ display: 'contents' }}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+        </>
+      )}
     </section>
   );
 }
@@ -127,7 +162,7 @@ export function AccountPreviewPanel({ preview }: { preview: AccountPreview | und
               <div key={f.label} style={{ display: 'contents' }}>
                 <dt>{f.label}</dt>
                 <dd data-testid={`preview-${f.label.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
-                  {f.value}
+                  {humanize(f.value)}
                   <br />
                   <span className="setby muted">
                     Set by{' '}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const KEY = 'the-doorman:nav';
 type Pref = 'expanded' | 'collapsed';
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
   const get = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false);
   const [matches, setMatches] = useState(get);
   useEffect(() => {

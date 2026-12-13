@@ -7,7 +7,7 @@ import { effectiveType } from '../rules/rules';
 import type { ApprovalItem, HrRecord, ProcurementDirectory, StageId, Ticket } from '../rules/types';
 import { ruleContext } from './context';
 import type { Bucket } from './distribution';
-import { queueStatus } from './machine';
+import { DEMO_SPECIALIST, OPEN_STATUSES, queueStatus } from './machine';
 
 export function greeting(now: Date): 'Good morning' | 'Good afternoon' | 'Good evening' {
   const h = now.getHours();
@@ -148,13 +148,24 @@ export function ruleChecks(tickets: Ticket[], ctx: Ctx = ruleContext): RuleCheck
 // ---------- Queue filters (shared by the Queue, the Dashboard links and the summary) ----------
 
 export interface QueueFilter {
+  /** '' = open work only (the default view). */
   status: import('./machine').QueueStatus | '';
   type: import('../rules/types').RequestType | '';
   reason: CloseReason | '';
+  /** With no status chosen, also show closed tickets. */
+  closed?: boolean;
 }
 
 export function matchesFilter(t: Ticket, f: QueueFilter): boolean {
-  return (!f.status || queueStatus(t) === f.status) && (!f.type || effectiveType(t) === f.type) && (!f.reason || t.closeReason === f.reason);
+  const s = queueStatus(t);
+  const statusOk = f.status ? s === f.status : f.closed || OPEN_STATUSES.includes(s);
+  return statusOk && (!f.type || effectiveType(t) === f.type) && (!f.reason || t.closeReason === f.reason);
+}
+
+/** Closed tickets the default view hides, given the other filters. */
+export function hiddenClosedCount(tickets: Ticket[], f: QueueFilter): number {
+  if (f.status || f.closed) return 0;
+  return tickets.filter((t) => isClosed(t) && matchesFilter(t, { ...f, closed: true })).length;
 }
 
 /** Link to the Queue with a filter applied, e.g. "/queue?status=Unassigned". */
@@ -163,11 +174,32 @@ export function queueLink(f: Partial<QueueFilter>): string {
   if (f.status) p.set('status', f.status);
   if (f.type) p.set('type', f.type);
   if (f.reason) p.set('reason', f.reason);
+  if (f.closed && !f.status) p.set('closed', 'show');
   const q = p.toString();
   return q ? `/queue?${q}` : '/queue';
 }
 
-/** The oldest ticket a specialist can act on now (not closed, not waiting on the client team). */
-export function nextTicketToWork(tickets: Ticket[]): Ticket | undefined {
-  return [...tickets].filter((t) => !isClosed(t) && t.state !== 'awaiting_approval').sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+/** Oldest first; the order the queue uses by default. */
+export function oldestFirst(tickets: Ticket[]): Ticket[] {
+  return [...tickets].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export interface WorkNext {
+  ticket: Ticket;
+  /** resume: your own ticket in progress; pick_up: the oldest unassigned ticket. */
+  mode: 'resume' | 'pick_up';
+}
+
+/** "Work next ticket": resume your oldest in-progress ticket, or else pick up the oldest unassigned one. */
+export function nextTicketToWork(tickets: Ticket[]): WorkNext | undefined {
+  const oldest = (xs: Ticket[]) => [...xs].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  const mine = oldest(tickets.filter((t) => queueStatus(t) === 'In progress' && t.assignee === DEMO_SPECIALIST));
+  if (mine) return { ticket: mine, mode: 'resume' };
+  const free = oldest(tickets.filter((t) => queueStatus(t) === 'Unassigned'));
+  return free ? { ticket: free, mode: 'pick_up' } : undefined;
+}
+
+/** "Resume REQ-1041" or "Pick up REQ-1042". */
+export function workNextLabel(w: WorkNext): string {
+  return `${w.mode === 'resume' ? 'Resume' : 'Pick up'} ${w.ticket.id}`;
 }
