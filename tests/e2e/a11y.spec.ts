@@ -18,19 +18,37 @@ function watchConsole(page: Page) {
   return errors;
 }
 
-const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference/rules', '/#/reference/rules?rule=R10', '/#/reference/approval-limits?row=EMEA-Director', '/#/reference/companies', '/#/reference/roles', '/#/reference/groups', '/#/reference/comment-templates', '/#/rules', '/#/assistant/check', '/#/assistant/check?ticket=REQ-1029', '/#/assistant/ask', '/#/ticket/REQ-1029', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere'];
+const ROUTES = ['/#/', '/#/queue', '/#/approvals', '/#/log', '/#/reference/rules', '/#/reference/rules?rule=R10', '/#/reference/approval-limits?row=EMEA-Director', '/#/reference/companies', '/#/reference/roles', '/#/reference/groups', '/#/reference/comment-templates', '/#/rules', '/#/assistant/check', '/#/assistant/check?ticket=REQ-1029', '/#/assistant/ask', '/#/ticket/REQ-1029', '/#/ticket/REQ-1042', '/#/ticket/REQ-9999', '/#/nowhere', '/#/approvals/APR-2', '/#/queue?closed=show', '/#/log?range=all&ticket=REQ-1041', '/#/ticket/REQ-1036', '/#/ticket/REQ-1031'];
 
 test.describe('Accessibility (axe) and console', () => {
-  for (const route of ROUTES) {
-    test(`route ${route}`, async ({ page }) => {
-      const errors = watchConsole(page);
-      await page.goto(route);
-      await expect(page.locator('main h1')).toBeVisible();
-      await axe(page, route);
-      await expect(page).toHaveTitle(/^.+ · The Doorman$/);
-      expect(errors).toEqual([]);
-    });
+  for (const width of [1440, 390]) {
+    for (const route of ROUTES) {
+      test(`route ${route} at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const errors = watchConsole(page);
+        await page.goto(route);
+        await expect(page.locator('main h1')).toBeVisible();
+        await axe(page, `${route} at ${width}`);
+        await expect(page).toHaveTitle(/^.+ · The Doorman$/);
+        expect(errors).toEqual([]);
+      });
+    }
   }
+
+  test('390 px: disclosures and menus open', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/ticket/REQ-1041');
+    await page.getByTestId('all-stages').locator('summary').click();
+    await axe(page, 'compact stepper with all stages open');
+    await page.getByTestId('demo-menu').click();
+    await axe(page, 'demo menu open at 390');
+    await page.goto('/#/log');
+    await page.locator('details.log-group summary').first().click();
+    await axe(page, 'log group open at 390');
+    await page.goto('/#/queue?closed=show');
+    await page.getByTestId('imported-badge-REQ-1029').focus();
+    await axe(page, 'imported tooltip at 390');
+  });
 
   test('every route with the sidebar collapsed to the icon rail', async ({ page }) => {
     test.setTimeout(120_000);

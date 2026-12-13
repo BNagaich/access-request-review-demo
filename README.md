@@ -22,33 +22,33 @@ It is a decision-support demo. It never connects to, imitates or changes a real 
 
 ## Try it
 
-Open the app. The **Dashboard** says how many tickets are waiting at the door. Select **Start guided demo** and pick a scenario: a guide panel next to the stage explains each step and which choice the scenario expects. You can choose differently, and the app follows your choice.
+Open the app. The **Dashboard** says how many tickets are waiting at the door. Select **Start guided demo** and pick a scenario (new here? scenario 1 is marked **Start here**). The picker groups them as *Gets in*, *Turned away* and *Needs the client team*. A guide panel next to the stage explains each step and which choice the scenario expects. You can choose differently, and the app follows your choice.
 
-The store starts with 25 tickets:
-- one open ticket per guided scenario (`REQ-1042`–`REQ-1053`);
-- a two-week history (`REQ-1030`–`REQ-1041`) in every status, with some tickets closed today. These are replayed through the real reducer with backdated timestamps, so their comments, log entries and guards are exactly what the app produces;
+The store starts with 28 tickets:
+- one open ticket per guided scenario (`REQ-1042`–`REQ-1053`), unassigned;
+- a two-week history (`REQ-1026`–`REQ-1028`, `REQ-1030`–`REQ-1041`) in every status, with some tickets closed today. Manager mismatch is the most common close reason. These tickets are replayed through the real reducer with backdated timestamps, so their comments, log entries and guards are exactly what the app produces;
 - one deliberately broken **Imported record** (`REQ-1029`), so the Assistant's ticket check has something to find.
 
-**Reset demo** restores all of it.
+The top bar's **Demo** menu holds **Start guided demo**, **Pause processing** and **Reset demo**. Reset restores everything above.
 
 ## Screens
 
-- **Dashboard** (`#/`, home). A greeting by local time and how many tickets are waiting at the door, with **Work next ticket** and **Start guided demo**. Below that:
+- **Dashboard** (`#/`, home). A greeting by local time and how many tickets are waiting at the door, with **Work next ticket** (it reads *Resume REQ-1041* or *Pick up REQ-1042*, depending on what it will do) and **Start guided demo**. Below that:
   - Four KPI cards (Unassigned, Waiting on client team, Closed complete today, Closed incomplete today). Each opens the Queue with that filter.
   - The ticket distribution charts, by status and by request type.
-  - *Why tickets close incomplete*, as a bar chart.
-  - The oldest items waiting on the client team.
-  - A table of rule checks: per rule, how often it passed, failed or needs action across every ticket.
+  - *Why tickets close incomplete*, as a bar chart (reasons with no tickets are left out).
+  - The oldest items waiting on the client team, with how long the oldest has waited.
+  - A table of rule checks: per rule, how many tickets it ran on (*Checked*) and how many *Passed*, *Failed* or are *Pending* a person. R5 also has *Fired*: the times it closed a ticket. The columns always add up to *Checked*.
 
   The charts are plain SVG, with count and percent labels on every bar and a **Show as table** view. Every bar opens the Queue filtered to that bar.
-- **Queue** (`#/queue`). Every ticket, with a one-line summary ("25 tickets · 12 unassigned · 2 waiting on client team"). Filters by status and request type, and by close reason when you arrive from the Dashboard. Filters live in the URL and show as removable chips. **Work next ticket** opens the oldest ticket you can act on.
+- **Queue** (`#/queue`). Open work by default (Unassigned, In progress, Waiting on client team), oldest first, with a one-line summary ("28 tickets · 12 unassigned · 2 waiting on client team"). Closed tickets appear through the status filter or **Show closed** ("13 closed tickets hidden — Show"); closed rows say when they closed and where they stopped. An Assignee column and a **Pick up** button assign a ticket to *You (demo specialist)*. Filters live in the URL and show as removable chips. Below 640 px the queue is a list of cards.
 - **Ticket workspace** (`#/ticket/REQ-1042`). The core screen:
-  - A stage stepper: Intake → Identity checks → Account setup → (Approvals) → Finish.
+  - A five-stage stepper: Intake → Identity checks → Account setup → Approvals → Finish. Approvals shows *Not needed* when nothing needs approval. Each stage's label says what is true: *Ready to continue*, *Needs action*, *Waiting on client team*, *Check failed*, *Passed*, or *Stopped here* on a ticket closed incomplete. Below 640 px it shrinks to "Stage 2 of 5 · Identity checks" with a progress bar and an **All stages** disclosure.
   - Each decision with its rule or human tag, inputs and result. A **Why?** disclosure links to the rule and to the exact Reference row it used.
-  - The human actions for the stage, the ticket fields, a ticket-vs-HR comparison, an account preview where every field names the rule that set it, and the posted comments.
+  - The human actions for the stage, one ticket panel (summary, description, type, employee ID and created time, then the ticket compared with the HR record), an account preview where every field names the rule that set it, and the posted comments.
   - The guide panel for scenario tickets, and a **Check with assistant** button.
 - **Approvals** (`#/approvals`). Items waiting on the client team, the only approver. In this demo you play the client team: approve, or reject with a reason.
-- **Activity log** (`#/log`). Every rule result, decision and state change, newest first. Filter by ticket or actor, and export to CSV.
+- **Activity log** (`#/log`). Every rule result, decision and state change, grouped by ticket in collapsible groups, the newest activity first, 50 groups a page. It shows the last 7 days by default. Filter by time, ticket, actor, request type and result (pass, fail, human action). **Export CSV** exports exactly the filtered entries.
 - **Reference** (`#/reference/rules`). Tabs, each with its own route: Rules, Approval limits, Companies & regions, Roles, Content groups & billing scopes, Comment templates. Every table has a search box, a row count and sortable columns. A link from a ticket opens the exact row, highlighted.
 - **Assistant** (`#/assistant/check`, `#/assistant/ask`). See below.
 
@@ -64,7 +64,7 @@ The Assistant is labelled in the app: *"Rules assistant — answers come from th
   - the next correct action;
   - any inconsistencies.
 
-  Inconsistencies are states the app's own guards make impossible: a closed-complete ticket without the request comment, an extra role granted without an approved item, or a reactivation without the group-add request. The seeded *Imported record* shows all three. Every line cites a rule ID linked to Reference.
+  Inconsistencies are states the app's own guards make impossible: a closed-complete ticket without the request comment, an extra role granted without an approved item, or a reactivation without the group-add request. The seeded *Imported record* shows four: those three, plus an approval limit of 5,000 EUR for a Senior Analyst, whom R7 allows 0. On a closed ticket, these appear only under *Inconsistencies*, never under *Needs a person*. Every line cites a rule ID linked to Reference.
 - **Ask about the rules.** Plain keyword and entity matching (region, country or entity, HR title, role, rule ID) over the rule definitions and reference data. An answer is a short sentence plus the matching table rows or rule, with its sources listed. If nothing matches, it says so plainly and links to Reference; it never guesses. Suggested questions appear as chips. The conversation lasts for the browser session, in a `role="log"` region.
 
 It never changes a ticket and never clicks an action. Its code lives in `src/rules/assistant/` and is covered by unit tests.
@@ -89,10 +89,12 @@ npm run test:e2e     # Playwright end-to-end, keyboard and axe tests
 ```
 
 **Unit tests (`tests/unit/`):**
-- every rule with pass, fail and edge cases (R6 name forms; R7 for every region and title, plus an unknown title);
+- every rule with pass, fail and edge cases (R6 name forms; R7 for every region and title, title prefixes such as "Director, Operations", the Admin Assistant exception, and titles that get 0 such as "Project Manager");
 - the guards, every allowed and rejected reducer transition, and the pause switch;
 - the seeded history and its outcomes;
-- the dashboard metrics (`src/state/metrics.ts`) and distribution counts, including an empty store;
+- stage labels and statuses (open, waiting, closed incomplete, approvals not needed);
+- the queue default, assignee and Work next, the time format, activity-log grouping, filtering and paging, readable names and request-type capitalisation;
+- the dashboard metrics (`src/state/metrics.ts`) and distribution counts, including an empty store, and a check that the rule-check columns reconcile with the ticket counts;
 - the Assistant matcher (every suggested question, plus unknown questions returning "no match") and the ticket checker (every scenario, plus the imported record);
 - a source-of-truth test that fails if the Reference tables and the rules engine read different data.
 
@@ -100,12 +102,16 @@ npm run test:e2e     # Playwright end-to-end, keyboard and axe tests
 - one test per scenario, plus the reject or mismatch branches, each checking the final status, the posted comments and the log;
 - keyboard-only runs of scenarios 1, 2 and 7, every Reference tab, and the Assistant;
 - sidebar collapse and expand by mouse and keyboard, and the mobile drawer;
-- the Dashboard cards and bars opening the filtered Queue;
+- the Dashboard cards and bars opening the filtered Queue, card alignment and bar colours;
+- the queue default, Show closed, Pick up and Work next; the grouped, filtered and paginated activity log and its CSV export; the scenario picker sections; the Demo menu; readable names; the merged ticket panel;
+- stage labels on open, waiting and closed tickets, and the five-stage stepper;
+- phone layouts at 390 px: the one-row top bar, queue, Approvals and rule-check cards, and the compact stepper;
 - both Assistant modes;
 - toasts, including the 5 s auto-dismiss paused on hover and focus.
 
 **Accessibility:** axe (WCAG 2.0, 2.1 and 2.2 A/AA) must find zero serious or critical violations:
-- on every route;
+- on every route at 1440 px and again at 390 px;
+- with the compact stepper, Demo menu, a log group and the imported-record tooltip open at 390 px;
 - on every route again with the sidebar collapsed;
 - on every route again at phone width with the drawer open;
 - with each dialog open, and with chart table views open.
@@ -125,7 +131,7 @@ Further checks: no console errors, and no horizontal scroll at 320 px.
 | 3 | Manager has no procurement account (DE) | `REQ-1044` | R1, R2, R3, R4 (fails), R5, F1 | Closed incomplete |
 | 4 | Requester not in HR system | `REQ-1045` | R1, R2 (fails), R5, F1 | Closed incomplete |
 | 5 | Update next approver (MY) | `REQ-1046` | R1, R2, R3, R4, R11, F1 | Closed complete |
-| 6 | Department change requested by user (CA) | `REQ-1047` | R1, R2, R3, R4, R10, R12, F1 | Match → Closed complete; mismatch → Closed incomplete |
+| 6 | Department change requested by user (CA) | `REQ-1047` | R1, R2, R3, R4, R10, R12, F1 | Mismatch (as seeded) → Closed incomplete; change to Finance → Closed complete |
 | 7 | Extra role request (US) | `REQ-1048` | R1–R4, R6–R10, H1, F1, F2 | Approve → Closed complete; reject → Closed incomplete |
 | 8 | Reactivation (MX) | `REQ-1049` | R1, R2, R3, R4, R6, R7, R8, R9, R10, F1, F2 | Closed complete |
 | 9 | Wrong request type selected (UK) | `REQ-1050` | R1 (correction), R2–R4, R6–R10, F1, F2 | Closed complete on the corrected path |
@@ -155,12 +161,18 @@ src/
 
 ## Where the brief left room, these are the choices made
 
+- **Approval limits by title prefix.** Only titles that start with a leadership word (Manager, Senior Manager, Director, Senior Director, VP) get a limit. "Director, Operations" counts as Director, "Project Manager" gets 0. The match is case-insensitive, whole-word and picks the longest prefix. The one exception is **Admin Assistant**, an exact title with a small limit per region (500 USD NA, 500 EUR EMEA, 300 USD APAC and LATAM). Every other title gets 0.
 - **Halvorsen Medical** was checked against a web search; no well-known company uses the name. A **Mexican entity** was added beyond the six examples, to keep the LATAM chart-of-accounts path.
 - **Approval limits are per region and title**, with one policy currency per region (NA USD, EMEA EUR, APAC USD, LATAM USD). The brief asked for "region, title, limit, currency", but entities in one region use different local currencies.
 - **One standard role** (`HM_REQUESTER`) for all entities. The extra roles are receiving clerk, catalog editor and invoice viewer.
-- **"Unassigned"** means open and untouched. Correcting the type, or moving past Intake, makes a ticket "In progress".
+- **"Unassigned"** means nobody has picked the ticket up. **Pick up** assigns it without moving it; any other specialist action on an unassigned ticket picks it up as well, logged as its own entry, so a ticket you work is always yours. Guided-demo tickets are assigned to you when created. **Work next ticket** resumes your oldest in-progress ticket before picking up a new one.
 - **Close reasons** add a sixth bucket, *next approver mismatch* (R11), so no closed ticket goes uncounted. The other five are the ones the brief listed.
-- **Rule checks** count each rule only for the stages a ticket has actually reached. R5 and F1/F2 "needs action" results appear in a third column.
+- **Rule checks** count each rule only for the stages a ticket has actually reached. On closed tickets, a step nobody did counts as *Failed* ("Not done"), and R5 counts as *Fired*, so nothing on a closed ticket stays *Pending*.
+- **Stage labels.** A failed check reads *Check failed*. Finish reads *Ready to close*. On the Approvals stage, **Next stage: Finish** names where the ticket goes once nothing is pending; approving an item returns it to Account setup first, which the disabled reason explains.
+- **Readable names.** Codes stay in the data and the log export; the screens show the readable name first, e.g. "Philippines billing group (BSG-HM3020-PH)". Request types are in sentence case everywhere except the posted ticket comment, which keeps the process label ("REQ-1042 — new access").
+- **Scenario 6** now starts with the mismatching department (Marketing), so it belongs under *Turned away*. Type *Finance* to see the matching path.
+- **Times** use one format: "5 min", "2 h", "3 d". The exact timestamp is in the tooltip, the `title` and the `datetime` attribute.
+- **Mobile top bar.** At 390 px the name *The Doorman* is visually hidden (the logo link keeps it as its accessible name) and the badge reads *Fictional data*, so menu, logo, badge and **Demo** fit on one row.
 - **The Assistant's ticket check** looks ahead on open tickets: rules from later stages are marked "(later)". On closed tickets it only looks at the stages they went through.
 - **H3** runs on update requests that add roles or groups, not on department-only changes.
 - **Rejecting any client-team item** closes the ticket incomplete, with the request comment and the reason posted.

@@ -159,7 +159,9 @@ export function ActivityLogScreen() {
                     <div className="log-group-body">
                       {g.ticketId && (
                         <p className="small">
-                          <Link to={`/ticket/${g.ticketId}`}>Open {g.ticketId}</Link>
+                          <Link to={`/ticket/${g.ticketId}`} className="target-link">
+                            Open {g.ticketId}
+                          </Link>
                         </p>
                       )}
                       <div className="table-wrap" tabIndex={0} role="region" aria-label={`Log entries for ${g.ticketId ?? 'app events'}`}>

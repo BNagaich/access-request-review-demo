@@ -647,3 +647,4 @@ input[type='search'] { font: inherit; color: var(--c-text); background: var(--c-
 .rule-scenarios { margin: 0 0 var(--s-2); }
 .rule-scenarios > summary { cursor: pointer; color: var(--c-accent); font-weight: 600; min-height: var(--target); display: inline-flex; align-items: center; }
 .rule-scenarios ul { margin: 0 0 var(--s-1); padding-left: var(--s-4); font-size: var(--fs-sm); }
+.target-link { display: inline-flex; align-items: center; min-height: var(--target); }
