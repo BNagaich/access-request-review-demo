@@ -609,3 +609,30 @@ input[type='search'] { font: inherit; color: var(--c-text); background: var(--c-
 .list-card { background: var(--c-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: var(--s-2) var(--s-3); display: flex; flex-direction: column; gap: var(--s-1); }
 .list-card-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-2); }
 .list-card-title { font-weight: 700; white-space: nowrap; }
+
+/* ---------- Mobile (below 640 px) ---------- */
+.narrow-only { display: none; }
+.compact-step { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-2); margin: 0 0 var(--s-2); }
+.compact-step-title { font-weight: 700; }
+.compact-progress { height: 8px; border-radius: 999px; background: var(--c-surface-2); border: 1px solid var(--c-border-strong); overflow: hidden; }
+.compact-progress > span { display: block; height: 100%; background: var(--c-accent); }
+.compact-all { margin-top: var(--s-2); }
+.compact-all > summary { cursor: pointer; color: var(--c-accent); font-weight: 600; min-height: var(--target); display: inline-flex; align-items: center; }
+.compact-all .stepper-list, .compact-all ol { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+.count-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-1) var(--s-2); margin: var(--s-1) 0 0; }
+.count-grid > div { display: flex; flex-direction: column; }
+.count-grid dt { font-size: var(--fs-sm); color: var(--c-text-muted); }
+.count-grid dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.list-card-title.wrap { white-space: normal; }
+
+@media (max-width: 639.98px) {
+  .wide-only { display: none; }
+  .narrow-only { display: inline; }
+  .topbar { flex-wrap: nowrap; padding: var(--s-2) var(--s-3); gap: var(--s-2); }
+  .brand { flex-wrap: nowrap; min-width: 0; }
+  .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .brand-name { min-height: var(--target); min-width: 32px; justify-content: center; }
+  .badge-demo { white-space: nowrap; }
+  .topbar-actions { flex-wrap: nowrap; flex: none; }
+  .demo-menu > .btn > .icon:first-child { display: none; }
+}

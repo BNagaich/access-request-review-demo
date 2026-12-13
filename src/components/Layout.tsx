@@ -165,7 +165,8 @@ function TopBar({ nav }: { nav: NavState }) {
         ) : null}
         <span className="badge-demo" data-testid="demo-badge">
           <Icon name="info" />
-          Demo — fictional data
+          <span className="wide-only">Demo — fictional data</span>
+          <span className="narrow-only">Fictional data</span>
         </span>
       </div>
       <div className="topbar-actions">

@@ -15,6 +15,7 @@ import {
   RULE_CHECK_COLUMNS, closeReasonBuckets, computeKpis, doorLine, greeting, nextTicketToWork, oldestPending, queueLink, ruleChecks,
 } from '../state/metrics';
 import { usePicker, useStore } from '../state/store';
+import { useMedia } from '../components/useNavState';
 
 const HINT = 'Activate to open the queue filtered to this.';
 
@@ -23,6 +24,7 @@ export function DashboardScreen() {
   const { state } = useStore();
   const picker = usePicker();
   const navigate = useNavigate();
+  const narrow = useMedia('(max-width: 639.98px)');
   const now = new Date();
   const tickets = useMemo(() => state.order.map((id) => state.tickets[id]), [state]);
   const kpis = computeKpis(tickets, now);
@@ -53,7 +55,7 @@ export function DashboardScreen() {
             </button>
           </div>
         </div>
-        <DoorIllustration size={150} />
+        {!narrow && <DoorIllustration size={150} />}
       </section>
 
       <section aria-labelledby="kpi-h">
@@ -166,6 +168,31 @@ export function DashboardScreen() {
           <div><dt>Pending</dt><dd>{RULE_CHECK_COLUMNS.pending}</dd></div>
           <div><dt>Fired</dt><dd>{RULE_CHECK_COLUMNS.fired}</dd></div>
         </dl>
+        {narrow ? (
+          <ol className="card-list" aria-labelledby="checks-h" aria-describedby="checks-desc" data-testid="rule-check-cards">
+            {checks.map((r) => (
+              <li key={r.id} className="list-card" data-testid={`check-card-${r.id}`}>
+                <Link to={`/reference/rules?rule=${r.id}`} className="list-card-title wrap">
+                  {r.id} · {getDefinition(r.id).name}
+                </Link>
+                <dl className="count-grid">
+                  {(['checked', 'passed', 'failed', 'pending'] as const).map((k) => (
+                    <div key={k} data-col={k}>
+                      <dt>{k[0].toUpperCase() + k.slice(1)}</dt>
+                      <dd>{r[k]}</dd>
+                    </div>
+                  ))}
+                  {r.id === 'R5' && (
+                    <div data-col="fired">
+                      <dt>Fired</dt>
+                      <dd>{r.fired}</dd>
+                    </div>
+                  )}
+                </dl>
+              </li>
+            ))}
+          </ol>
+        ) : (
         <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="checks-h" aria-describedby="checks-desc">
           <table>
             <thead>
@@ -196,6 +223,7 @@ export function DashboardScreen() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </div>
   );

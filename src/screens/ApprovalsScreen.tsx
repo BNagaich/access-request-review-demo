@@ -17,6 +17,7 @@ import { queueStatus } from '../state/machine';
 import { useStore } from '../state/store';
 import { NotFoundScreen } from './NotFoundScreen';
 import { Email } from '../components/ticket/SidePanels';
+import { useMedia } from '../components/useNavState';
 
 function allItems(tickets: Record<string, Ticket>): { item: ApprovalItem; ticket: Ticket }[] {
   return Object.values(tickets).flatMap((t) => t.approvals.map((item) => ({ item, ticket: t })));
@@ -29,6 +30,7 @@ export function ApprovalsScreen() {
   const pending = items.filter((x) => x.item.status === 'pending').sort((a, b) => a.item.createdAt.localeCompare(b.item.createdAt));
   const decided = items.filter((x) => x.item.status !== 'pending').sort((a, b) => (b.item.decidedAt ?? '').localeCompare(a.item.decidedAt ?? ''));
   const now = Date.now();
+  const narrow = useMedia('(max-width: 639.98px)');
   return (
     <>
       <div className="page-head">
@@ -46,6 +48,36 @@ export function ApprovalsScreen() {
               Go to the queue
             </Link>
           </EmptyState>
+        ) : narrow ? (
+          <ol className="card-list" aria-labelledby="pend-h" data-testid="approvals-cards">
+            {pending.map(({ item, ticket }) => (
+              <li key={item.id} className="list-card" data-testid={`approval-card-${item.id}`}>
+                <div className="list-card-line">
+                  <Link to={`/approvals/${item.id}`} className="list-card-title" data-testid={`open-${item.id}`}>
+                    Open {item.id}
+                  </Link>
+                  <span className="tag tag-human">{item.kind}</span>
+                </div>
+                <div className="list-card-line">
+                  <span>
+                    <Link to={`/ticket/${ticket.id}`} className="nowrap">
+                      {ticket.id}
+                    </Link>{' '}
+                    · {ticket.requester.name}
+                  </span>
+                </div>
+                <div className="list-card-line small">
+                  <span>{humanize(item.what)}</span>
+                </div>
+                <div className="list-card-line muted small">
+                  <span>Client team must act</span>
+                  <span className="nowrap">
+                    Waiting <TimeAgo iso={item.createdAt} now={now} />
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
         ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="pend-h">
             <table data-testid="approvals-table">
@@ -86,6 +118,34 @@ export function ApprovalsScreen() {
       {decided.length > 0 && (
         <section aria-labelledby="dec-h" style={{ marginTop: 32 }}>
           <h2 id="dec-h">Recently decided</h2>
+          {narrow ? (
+            <ol className="card-list" aria-labelledby="dec-h" data-testid="decided-cards">
+              {decided.map(({ item, ticket }) => (
+                <li key={item.id} className="list-card" data-testid={`decided-card-${item.id}`}>
+                  <div className="list-card-line">
+                    <Link to={`/approvals/${item.id}`} className="list-card-title">
+                      {item.id}
+                    </Link>
+                    <span>
+                      <DecisionPill status={item.status === 'approved' ? 'pass' : 'fail'} />
+                    </span>
+                  </div>
+                  <div className="list-card-line">
+                    <Link to={`/ticket/${ticket.id}`} className="nowrap">
+                      {ticket.id}
+                    </Link>
+                    <span className="muted small nowrap">{item.decidedAt ? <TimeAgo iso={item.decidedAt} now={now} after=" ago" /> : '—'}</span>
+                  </div>
+                  <div className="list-card-line small">
+                    <span>{humanize(item.what)}</span>
+                  </div>
+                  <div className="list-card-line small">
+                    <span>{item.status === 'approved' ? 'Approved' : `Rejected: ${item.reason}`}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
           <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="dec-h">
             <table>
               <thead>
@@ -116,6 +176,7 @@ export function ApprovalsScreen() {
               </tbody>
             </table>
           </div>
+          )}
         </section>
       )}
     </>

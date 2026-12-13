@@ -221,7 +221,7 @@ test.describe('Guided scenarios (mouse)', () => {
 test.describe('App-level behaviour', () => {
   test('opens to the dashboard with the demo badge', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByTestId('demo-badge')).toHaveText('Demo — fictional data');
+    await expect(page.getByTestId('demo-badge')).toHaveText('Demo — fictional data', { useInnerText: true });
     await expect(page).toHaveTitle('Dashboard · The Doorman');
     await page.getByTestId('nav-queue').click();
     await expect(page).toHaveTitle('Queue · The Doorman');
